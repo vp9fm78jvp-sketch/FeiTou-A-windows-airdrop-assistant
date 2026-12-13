@@ -1,0 +1,62 @@
+# 构建与测试
+
+本仓库只包含本机定制的源码、构建脚本与说明。上游传输引擎和驱动依赖按固定版本提取，来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+
+使用 Windows x64、Windows PowerShell 5.1、PowerShell 7、Python 3、.NET Framework 4.8、.NET SDK 8.0.428、Rust GNU x86_64-pc-windows-gnu、LLVM-MinGW UCRT x64、Inno Setup 6 和 innounp。命令在源码解压目录用 PowerShell 7 运行。设置 LLVM_BIN 到 LLVM-MinGW 的 bin 目录，确保 cargo、clang++、python、innounp 与 ISCC 在 PATH。
+
+下载 [上游原版安装包](https://github.com/zheznanohana/nekodrop/releases/download/v3.1.2/nekodrop-3.1.2-setup.exe) 到本目录，命名 stock312.exe，只解包提取底层组件。
+
+```powershell
+if ((Get-FileHash .\stock312.exe).Hash -ne '6387ab9b4f1d5f624aa6023f2a4e09f551fd366e0656d6c5524223c50093d3d2') { throw 'hash mismatch' }
+innounp.exe -x -y -q -dstock312 stock312.exe
+python .\radio-src\build-ax203.py
+$lib = (Resolve-Path "$env:LLVM_BIN\..\x86_64-w64-mingw32\lib").Path
+$imports = (New-Item -ItemType Directory -Path imports -Force).FullName
+foreach ($file in 'libnewdev.a','libwlanapi.a','libwtsapi32.a') {
+    Copy-Item -LiteralPath "$lib\$file" -Destination $imports
+}
+$env:CARGO_TARGET_DIR = Join-Path $PWD 'cargo-build'
+$env:CARGO_PROFILE_RELEASE_LTO='off'
+$env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='12'
+$env:RUSTFLAGS='-C link-self-contained=yes'
+$env:LIBRARY_PATH=$imports
+cargo rustc --manifest-path core/rust/Cargo.toml --locked -p nekodrop-service --release -- -L "native=$imports" --cfg ax203_local
+cargo test --manifest-path core/rust/Cargo.toml --locked -p nekodrop-service
+$p=@{ Radio='.\radio-src\build\ax203\nekodrop-radio.exe'; Service='.\cargo-build\release\nekodrop-service.exe' }
+.\payload.ps1 @p -Init
+.\compile.ps1 -Dotnet (Get-Command dotnet.exe).Source
+.\payload.ps1 @p
+ISCC.exe .\FeiTou.iss
+```
+
+生成的安装包位于 `dist/FeiTou-AX203-Setup.exe`。构建步骤不会安装服务或切换无线驱动。
+
+## 离线测试
+
+在同一 PowerShell 会话里执行以下命令。固件解析自检要用上游完整的 Intel 固件集，安装包只打入本机所需的一个固件文件。
+
+```powershell
+.\radio-src\build\ax203\iwx_selftest.exe 'stock312\{tmp}\nekodrop-stage\radio\firmware'
+.\stage\nekodrop-service-rs.exe --selftest
+.\stage\nekodrop-airdrop.exe --selftest
+$p = Start-Process -FilePath .\stage\FeiTou.exe -WindowStyle Hidden -ArgumentList '--selftest','verify' -Wait -PassThru
+if ($p.ExitCode -ne 0) { throw 'UI or loopback test failed' }
+Get-Content .\verify\ui-ok.txt
+Get-Content .\verify\loopback-result.json -Raw | ConvertFrom-Json
+```
+
+桌面测试使用通用设备名「飞投 PC」渲染界面，在本机回环地址启动两份协议引擎，传输 17 个随机模拟文件并核对内容，然后测试反向中文文字和拒收。不会连接无线服务或注册托盘。测试日志包含本地路径，只在本机保留。
+
+## 目录
+
+| 文件或目录 | 内容 |
+| --- | --- |
+| App.cs、Panel.xaml | 窗口、托盘、收发确认、进度和超时 |
+| Transport.cs | 管道通信、AirDrop 子进程与 UTF-8 JSON 事件 |
+| LoopTest.cs | 双进程回环测试 |
+| core/rust | 定制服务与通信契约，已精简 Cargo 工作区并更新锁文件 |
+| radio-src | Intel 无线适配及相关构建工具 |
+| payload.ps1、FeiTou.iss | 组件筛选、哈希清单和安装包生成 |
+| deploy.ps1、restore.ps1、remove.ps1 | 安装、应急恢复及卸载入口，涉及系统变更 |
+
+预编译图标已经放在根目录。若需要重新生成，可在安装有 Node.js 和 `@resvg/resvg-js` 的环境中执行 `node icon.cjs`。
