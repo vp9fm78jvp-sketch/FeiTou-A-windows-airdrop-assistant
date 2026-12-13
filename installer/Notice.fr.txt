@@ -1,0 +1,12 @@
+﻿FeiTou 1.1 · Version expérimentale pour Lenovo 83D2 / Intel AX203
+
+Utilisez AirDrop sur votre iPhone sans installer d’application ni scanner de code QR. FeiTou est un client tiers pour Windows. Il n’a pas encore été testé sur un iPhone réel. Certains transferts peuvent échouer et certaines versions d’iOS peuvent être incompatibles.
+
+Prenez connaissance des modifications du système avant l’installation.
+
+• Le programme d’installation place FeiTou dans le dossier FeiTou de Program Files. Il crée un certificat de signature de code réservé à la signature du pilote sur ce PC. Il ajoute le certificat public aux magasins « Autorités de certification racines de confiance » et « Éditeurs approuvés » de l’ordinateur, puis supprime la clé privée après la signature.
+• Il ajoute le pilote proxy WinAWDL au magasin de pilotes Windows et enregistre NekoDropService comme service à démarrage automatique sous le compte Système local. Le transfert est initialement désactivé. Deux règles de trafic entrant du pare-feu autorisent le processus de réception à accepter uniquement les connexions provenant d’adresses IPv6 locales au lien. Les paramètres de Clash Party restent inchangés.
+• Ce PC dispose d’une seule carte Wi-Fi. Windows en garde le contrôle au lancement de FeiTou et pendant la veille dans la zone de notification. L’activation d’AirDrop change temporairement de pilote et peut interrompre le Wi-Fi, les connexions proxy, le Bureau à distance ou les téléchargements. Après le transfert ou à la fin du délai d’inactivité, FeiTou tente de rendre le contrôle à Windows. Vous devrez peut-être vous reconnecter ou redémarrer le PC.
+• Si le Wi-Fi ne revient pas, quittez FeiTou puis lancez « FeiTou · Rétablissement du Wi-Fi en urgence » depuis le menu Démarrer. Cette action désactive le service de transfert. Pour désinstaller FeiTou, ouvrez « Applications installées » dans les paramètres de Windows. Les fichiers reçus et les sauvegardes des paramètres réseau sont conservés.
+
+La fenêtre ne s’ouvre pas automatiquement après l’installation. Essayez d’abord d’envoyer une seule photo. Acceptez uniquement les transferts que vous avez demandés ou vérifiés.

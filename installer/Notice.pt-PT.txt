@@ -1,0 +1,12 @@
+﻿FeiTou 1.1 · Versão experimental para Lenovo 83D2 / Intel AX203
+
+Use o AirDrop do iPhone sem instalar aplicações nem ler códigos QR. O FeiTou é um cliente de terceiros para Windows. Ainda não foi testado num iPhone real. Algumas transferências podem falhar e certas versões do iOS podem ser incompatíveis.
+
+Antes de instalar, consulte as alterações ao sistema.
+
+• A aplicação é instalada na pasta FeiTou em Ficheiros de Programas. O programa de instalação cria um certificado de assinatura de código apenas para assinar o controlador neste computador. Adiciona o certificado público aos arquivos locais de autoridades de certificação de raiz fidedignas e de fabricantes fidedignos. Depois de assinar o controlador, elimina a chave privada.
+• O programa de instalação adiciona o controlador proxy WinAWDL ao arquivo de controladores do Windows e regista o NekoDropService como serviço de arranque automático na conta Sistema Local. A transferência começa desativada. Duas regras de entrada da firewall permitem ao processo de receção aceitar tráfego apenas de endereços IPv6 de ligação local. As definições do Clash Party permanecem inalteradas.
+• Este computador tem um único adaptador Wi-Fi. O Windows mantém o controlo do adaptador ao abrir o FeiTou e enquanto a aplicação está em espera na área de notificação. Ativar o AirDrop muda temporariamente o controlador e pode interromper o Wi-Fi, as ligações proxy, o Ambiente de Trabalho Remoto ou as transferências de ficheiros. No fim da transferência ou após o tempo de inatividade, o FeiTou tenta devolver o controlo ao Windows. Poderá ter de restabelecer a ligação ou reiniciar o computador.
+• Se o Wi-Fi não voltar a funcionar, saia do FeiTou e execute «FeiTou · Recuperação de emergência do Wi-Fi» no menu Iniciar. Esta ação desativa o serviço de transferência. Para desinstalar a aplicação, abra «Aplicações instaladas» nas Definições do Windows. Os ficheiros recebidos e as cópias de segurança das definições de rede serão mantidos.
+
+A janela não se abre automaticamente após a instalação. Experimente enviar uma fotografia primeiro. Aceite apenas transferências que tenha iniciado ou verificado.

@@ -1,0 +1,12 @@
+﻿FeiTou 1.1 · Versión experimental para Lenovo 83D2 / Intel AX203
+
+Usa AirDrop en tu iPhone sin instalar aplicaciones ni escanear códigos QR. FeiTou es un cliente de terceros para Windows. Aún no se ha probado con un iPhone real. Algunas transferencias pueden fallar y ciertas versiones de iOS podrían no ser compatibles.
+
+Revisa los cambios en el sistema antes de instalar.
+
+• La aplicación se instala en la carpeta FeiTou de Archivos de programa. El instalador crea un certificado de firma de código exclusivamente para firmar el controlador en este equipo. Añade el certificado público a los almacenes locales «Entidades de certificación raíz de confianza» y «Editores de confianza». Tras la firma, elimina la clave privada.
+• El instalador añade el controlador proxy WinAWDL al almacén de controladores de Windows y registra NekoDropService como servicio de inicio automático con la cuenta Sistema local. La transferencia está desactivada inicialmente. Dos reglas de entrada del firewall permiten al proceso receptor aceptar tráfico solo desde direcciones IPv6 de vínculo local. Se conserva la configuración de Clash Party.
+• Este equipo tiene un único adaptador Wi-Fi. Windows lo administra al abrir FeiTou y mientras la aplicación está en espera en el área de notificación. Activar AirDrop cambia temporalmente el controlador y puede interrumpir el Wi-Fi, las conexiones proxy, el Escritorio remoto o las descargas. Al terminar la transferencia o agotarse el tiempo de espera, FeiTou intenta devolver el control a Windows. Es posible que debas volver a conectarte o reiniciar el equipo.
+• Si no se recupera el Wi-Fi, sal de FeiTou y ejecuta «FeiTou · Recuperación de emergencia de Wi-Fi» desde Inicio. Esto desactiva el servicio de transferencia. Para desinstalar la aplicación, abre «Aplicaciones instaladas» en Configuración de Windows. Se conservan los archivos recibidos y las copias de seguridad de la configuración de red.
+
+La ventana no se abrirá automáticamente tras la instalación. Prueba primero con una foto. Acepta solo transferencias que hayas iniciado o verificado.

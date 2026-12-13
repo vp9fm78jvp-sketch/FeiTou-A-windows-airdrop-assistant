@@ -2,7 +2,7 @@
 
 本仓库只包含本机定制的源码、构建脚本与说明。上游传输引擎和驱动依赖按固定版本提取，来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。
 
-使用 Windows x64、Windows PowerShell 5.1、PowerShell 7、Python 3、.NET Framework 4.8、.NET SDK 8.0.428、Rust GNU x86_64-pc-windows-gnu、LLVM-MinGW UCRT x64、Inno Setup 6 和 innounp。命令在源码解压目录用 PowerShell 7 运行。设置 LLVM_BIN 到 LLVM-MinGW 的 bin 目录，确保 cargo、clang++、python、innounp 与 ISCC 在 PATH。
+使用 Windows x64、Windows PowerShell 5.1、PowerShell 7、Python 3、.NET Framework 4.8、.NET SDK 8.0.428、Rust GNU x86_64-pc-windows-gnu、LLVM-MinGW UCRT x64、Inno Setup 6（含官方语言文件）和 innounp。命令在源码解压目录用 PowerShell 7 运行。设置 LLVM_BIN 到 LLVM-MinGW 的 bin 目录，确保 cargo、clang++、python、innounp 与 ISCC 在 PATH。
 
 下载 [上游原版安装包](https://github.com/zheznanohana/nekodrop/releases/download/v3.1.2/nekodrop-3.1.2-setup.exe) 到本目录，命名 stock312.exe，只解包提取底层组件。
 
@@ -47,11 +47,24 @@ Get-Content .\verify\loopback-result.json -Raw | ConvertFrom-Json
 
 桌面测试使用通用设备名「飞投 PC」渲染界面，在本机回环地址启动两份协议引擎，传输 17 个随机模拟文件并核对内容，然后测试反向中文文字和拒收。不会连接无线服务或注册托盘。测试日志包含本地路径，只在本机保留。
 
+## 本地化
+
+桌面端的十份 JSON 文件位于 i18n，编译时会嵌入 FeiTou.exe。语言偏好由当前 Windows 用户的 `HKCU\Software\FeiTou` 下的 Language 值保存。安装向导的语言列表位于 FeiTou.iss，自定义文字和启动提示位于 installer。修改语言时要同步更新 README 互链。
+
+运行以下命令检查翻译键、格式占位符、安装提示和说明文档互链。此检查只需 Python 3，不启动安装程序或联网。
+
+~~~powershell
+python tests/check_locales.py
+~~~
+
+桌面端的 --ui-test verify 和 --selftest verify 都会通过同一语言选择控件，在待机、草稿、选中文件、连接就绪、待确认、接收中、已保存和出错状态下轮换所有语言。界面渲染结果和校验摘要位于 verify。测试使用模拟设备名，不读取或修改用户已保存的语言偏好。
+
 ## 目录
 
 | 文件或目录 | 内容 |
 | --- | --- |
 | App.cs、Panel.xaml | 窗口、托盘、收发确认、进度和超时 |
+| Language.cs、i18n | 运行时切换、语言偏好、动态状态文案与翻译资源 |
 | Transport.cs | 管道通信、AirDrop 子进程与 UTF-8 JSON 事件 |
 | LoopTest.cs | 双进程回环测试 |
 | core/rust | 定制服务与通信契约，已精简 Cargo 工作区并更新锁文件 |

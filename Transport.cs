@@ -26,7 +26,7 @@ internal static class Wire {
         lock(stream){stream.Write(bytes,0,bytes.Length);stream.Flush();}
     }
     public static string Arg(string s) {
-        if(s.Contains("\"") || s.EndsWith("\\") || s.Contains("\n"))throw new ArgumentException("参数格式有误");
+        if(s.Contains("\"") || s.EndsWith("\\") || s.Contains("\n"))throw new ArgumentException(Language.L("badArg"));
         return "\""+s+"\"";
     }
 }
@@ -87,9 +87,9 @@ internal sealed class Control:IDisposable{
                     ||path.StartsWith(Wire.Arg(expected)+" ",StringComparison.OrdinalIgnoreCase)))return;
             }
         }
-        throw new InvalidOperationException("无线服务不属于本次安装。请检查是否装有其他版本。");
+        throw new InvalidOperationException(Language.L("wrongService"));
     }
-    public void Connect(Action<Map> update,Action<string> failed){
+    public void Connect(Action<Map> update,Action<Phrase> failed){
         new Thread(()=>{
             try{
                 pipe.Connect(5000); VerifyServer();
@@ -100,10 +100,10 @@ internal sealed class Control:IDisposable{
                         if(line==null)break;
                         Map m=Wire.Parse(line);if(m!=null && m.Get("event")=="state")update(m);
                     }
-                    if(!closed)failed("无线服务已断开，请检查 Wi-Fi 是否已恢复。");
+                    if(!closed)failed(Language.T("serviceLost"));
                 }
-            }catch(InvalidOperationException e){if(!closed)failed(e.Message);}
-            catch(Exception){if(!closed)failed("无法连接飞投服务。请检查安装，若执行过应急恢复，请重新安装。");}
+            }catch(InvalidOperationException){if(!closed)failed(Language.T("wrongService"));}
+            catch(Exception){if(!closed)failed(Language.T("noService"));}
         }){IsBackground=true,Name="FeiTou-control"}.Start();
     }
     public void Send(object cmd){Wire.Write(pipe,cmd);}

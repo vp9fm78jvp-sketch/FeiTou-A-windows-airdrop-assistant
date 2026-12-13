@@ -1,10 +1,12 @@
 ﻿#include "Hashes.iss"
 [Setup]
 AppId={{5F96E47B-62E1-45AE-9654-34144338DC03}
-AppName=飞投
-AppVersion=1.0
-AppVerName=飞投 1.0 · AX203 专版
-VersionInfoVersion=1.0.0.0
+AppName={cm:AppTitle}
+AppVersion=1.1
+AppVerName={cm:AppTitle} 1.1 · {cm:Edition}
+VersionInfoVersion=1.1.0.0
+VersionInfoDescription=FeiTou 1.1 Setup for Intel AX203
+VersionInfoProductName=FeiTou
 DefaultDirName={autopf}\FeiTou
 UsePreviousAppDir=no
 DisableDirPage=yes
@@ -19,25 +21,36 @@ RestartApplications=no
 WizardStyle=modern
 SetupIconFile=FeiTou.ico
 UninstallDisplayIcon={app}\FeiTou.exe
-UninstallDisplayName=飞投 · AX203 专版
+UninstallDisplayName={cm:AppTitle} · {cm:Edition}
 OutputDir=dist
 OutputBaseFilename=FeiTou-AX203-Setup
 SetupMutex=FeiTouInstaller_v1
 AppMutex=Local\FeiTou-83D2-v1
-InfoBeforeFile=Notice.txt
+ShowLanguageDialog=yes
+LanguageDetectionMethod=uilanguage
 Compression=lzma2/normal
 SolidCompression=yes
 [Languages]
-Name: "zh"; MessagesFile: "ChineseSimplified.isl"
+Name: "zh_CN"; MessagesFile: "ChineseSimplified.isl"; InfoBeforeFile: "installer\Notice.zh-CN.txt"
+Name: "en"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "installer\Notice.en.txt"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"; InfoBeforeFile: "installer\Notice.ru.txt"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; InfoBeforeFile: "installer\Notice.es.txt"
+Name: "pt_PT"; MessagesFile: "compiler:Languages\Portuguese.isl"; InfoBeforeFile: "installer\Notice.pt-PT.txt"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"; InfoBeforeFile: "installer\Notice.fr.txt"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"; InfoBeforeFile: "installer\Notice.de.txt"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"; InfoBeforeFile: "installer\Notice.ja.txt"
+Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"; InfoBeforeFile: "installer\Notice.ko.txt"
+Name: "zh_TW"; MessagesFile: "installer\ChineseTraditional.isl"; InfoBeforeFile: "installer\Notice.zh-TW.txt"
+#include "installer\Messages.iss"
 [Tasks]
-Name: desktopicon; Description: "创建桌面快捷方式"
+Name: desktopicon; Description: "{cm:CreateDesktopIcon}"
 [Files]
 Source: "stage\*"; Excludes: "payload.json"; DestDir: "{tmp}\FeiTouPayload"; Flags: ignoreversion deleteafterinstall recursesubdirs createallsubdirs
 Source: "stage\payload.json"; DestDir: "{tmp}\FeiTouPayload"; Flags: ignoreversion deleteafterinstall; AfterInstall: InstallPayload
 [Icons]
-Name: "{commonprograms}\飞投\飞投"; Filename: "{app}\FeiTou.exe"
-Name: "{commonprograms}\飞投\飞投 · 应急恢复 Wi-Fi"; Filename: "{app}\FeiTou.exe"; Parameters: "--recover"
-Name: "{commondesktop}\飞投"; Filename: "{app}\FeiTou.exe"; Tasks: desktopicon
+Name: "{commonprograms}\{cm:AppTitle}\{cm:AppTitle}"; Filename: "{app}\FeiTou.exe"
+Name: "{commonprograms}\{cm:AppTitle}\{cm:AppTitle} · {cm:RescueTool}"; Filename: "{app}\FeiTou.exe"; Parameters: "--recover"
+Name: "{commondesktop}\{cm:AppTitle}"; Filename: "{app}\FeiTou.exe"; Tasks: desktopicon
 #include "Delete.iss"
 [Code]
 function PowerShellExe: String;
@@ -50,7 +63,7 @@ function InitializeSetup(): Boolean;
 begin
   Result := not WizardSilent;
   if DirExists(ExpandConstant('{autopf}\FeiTou')) and FileExists(ExpandConstant('{autopf}\FeiTou\FeiTou.install.json')) then begin
-    MsgBox('已安装飞投。请先退出并从系统设置卸载原版本。',mbError,MB_OK);
+    MsgBox(CustomMessage('AlreadyInstalled'),mbError,MB_OK);
     Result := False;
   end;
 end;
@@ -63,8 +76,8 @@ begin
   D := ExpandConstant('{tmp}\FeiTouPayload');
   if (CompareText(GetSHA256OfFile(D+'\deploy.ps1'),'{#DeployHash}')<>0) or
      (CompareText(GetSHA256OfFile(D+'\payload.json'),'{#ManifestHash}')<>0) then
-    RaiseException('安装文件校验失败。');
-  WizardForm.StatusLabel.Caption := '正在检查设备、配置驱动和本地服务，请稍候…';
+    RaiseException(CustomMessage('BadDigest'));
+  WizardForm.StatusLabel.Caption := CustomMessage('PleaseWait');
   WizardForm.ProgressGauge.Style := npbstMarquee;
   try
     if not Exec(PowerShellExe,'-NoProfile -NonInteractive -File "'+D+'\deploy.ps1" -Target "'+ExpandConstant('{app}')+'" -ManifestHash {#ManifestHash}',D,SW_HIDE,ewWaitUntilTerminated,Code) then Code:=-1;
@@ -72,7 +85,7 @@ begin
     WizardForm.ProgressGauge.Style := npbstNormal;
   end;
   if Code<>0 then begin
-    Msg:='安装未完成。请检查机型、管理员权限、已有投送软件及驱动冲突。';
+    Msg:=CustomMessage('InstallProblem');
     if LoadStringsFromFile(D+'\problem.txt',Detail) then
       if GetArrayLength(Detail)>0 then Msg:=Msg+#13#10+Detail[0];
     RaiseException(Msg+' ('+IntToStr(Code)+')');
@@ -86,7 +99,7 @@ begin
   if CurUninstallStep=usUninstall then begin
     if not Exec(PowerShellExe,'-NoProfile -NonInteractive -File "'+ExpandConstant('{app}\remove.ps1')+'" -Target "'+ExpandConstant('{app}')+'" -Inno',ExpandConstant('{app}'),SW_HIDE,ewWaitUntilTerminated,Code) then Code:=-1;
     if Code<>0 then begin
-      MsgBox('无法确认无线网卡或驱动已安全恢复，未完成卸载。请退出飞投，重启后再试。',mbError,MB_OK);
+      MsgBox(CustomMessage('RemoveProblem'),mbError,MB_OK);
       Abort;
     end;
     if RegQueryStringValue(HKCU,'Software\Microsoft\Windows\CurrentVersion\Run','FeiTouAX203',Command) and

@@ -1,0 +1,57 @@
+[简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
+
+# FeiTou · AirDrop para Windows
+
+Comparte archivos, fotos, vídeos y texto entre un PC y un iPhone. En el teléfono basta con usar **Compartir → AirDrop**. No hace falta escanear códigos QR, abrir una página web ni instalar otra aplicación en el iPhone.
+
+> [!WARNING]
+> Este cliente experimental de terceros aún no se ha probado con un iPhone real. Está diseñado para **Windows 11 x64 en un Lenovo 83D2 con una variante concreta del Intel AX203**. Al activar AirDrop, el controlador inalámbrico cambia temporalmente. **Pueden interrumpirse el Wi-Fi, Clash Party, el Escritorio remoto y las descargas.** Lee el [aviso de instalación](../installer/Notice.es.txt) antes de continuar.
+
+<p align="center">
+  <img src="idle.es.png" width="45%" alt="FeiTou en espera" />
+  <img src="invite.es.png" width="45%" alt="Confirmación de recepción de dos vídeos" />
+</p>
+
+<p align="center"><sub>Vista previa sin conexión con un dispositivo y una solicitud simulados</sub></p>
+
+## Cambiar el idioma
+
+Abre el menú del globo terráqueo en la esquina superior derecha y elige uno de los diez idiomas. El cambio es inmediato y se guarda para tu cuenta de Windows. La primera vez, FeiTou usa el idioma de pantalla de Windows o, si no está disponible, el inglés. El idioma del instalador se elige por separado. El nombre del PC que ve el iPhone no cambia.
+
+## Del iPhone al PC
+
+1. Activa el Wi-Fi y Bluetooth en ambos dispositivos. Desactiva el punto de acceso personal. En FeiTou, haz clic en **Activar AirDrop** y espera hasta que aparezca **Listo para recibir**.
+2. En Fotos o Archivos, toca **Compartir → AirDrop** y elige el nombre del PC que aparece en FeiTou.
+3. Comprueba el remitente y el número de archivos. Haz clic en **Aceptar y guardar**. Los archivos se guardan en `%USERPROFILE%\Downloads\飞投接收`.
+
+## Del PC al iPhone
+
+En el iPhone, permite recibir por AirDrop de **Todos durante 10 minutos** y mantén la pantalla encendida. Arrastra los archivos a FeiTou o pega texto o un enlace. Activa AirDrop, selecciona el teléfono y pulsa **Enviar**. Acepta la transferencia en el iPhone. El texto sin formato se envía como archivo de texto UTF-8.
+
+FeiTou no admite la autenticación con la cuenta de Apple, el modo «Solo contactos» ni los códigos de AirDrop. Consulta la [guía de Apple](https://support.apple.com/119857) para configurar el teléfono.
+
+## Si el iPhone se queda esperando
+
+| Estado en FeiTou | Qué hacer |
+| --- | --- |
+| Listo para recibir | El PC aún no ha recibido ninguna conexión. Acerca los dispositivos, comprueba Bluetooth y vuelve a seleccionar el PC. |
+| Esperando archivos | El teléfono se ha conectado, pero aún no ha enviado la solicitud. Dale tiempo para preparar los vídeos. Si no avanza, cancela en el teléfono y pulsa **Modo compatible** en el PC. |
+| Solicitud entrante | Confirma la recepción en el PC. Rechaza los archivos o remitentes que no reconozcas. |
+| Esperando la transferencia | Ya has aceptado, pero los datos aún no han llegado. Mantén la pantalla encendida, comprueba que puedas abrir el original en el teléfono y prueba con una foto. |
+
+El modo de compatibilidad inicia una sesión nueva en el canal 6. Una transferencia interrumpida no se puede reanudar en otra sesión. Comprueba lo que ya se ha guardado antes de volver a enviar los archivos en grupos pequeños. Conserva los originales hasta verificar las copias.
+
+## Instalación y recuperación de Wi-Fi
+
+- Necesitas permisos de administrador. El instalador comprueba el modelo del PC, el identificador de hardware del adaptador y el controlador Intel. No omitas estas comprobaciones.
+- El instalador crea un certificado de firma de código, añade el certificado público a los almacenes locales de entidades de certificación raíz de confianza y de editores de confianza, y elimina la clave privada tras la firma. También añade el controlador proxy WinAWDL, un servicio del sistema de inicio automático y dos reglas de entrada del firewall limitadas al receptor y a direcciones IPv6 de vínculo local.
+- En espera, Windows controla el adaptador y el iPhone no puede detectar el PC. Cerrar la ventana deja FeiTou en el área de notificación. FeiTou intenta devolver el control a Windows unos 5 segundos después de la transferencia o tras unos 4 minutos de inactividad. Para hacerlo antes, pulsa **Parar y recuperar Wi-Fi**.
+- Si el Wi-Fi no vuelve, sal de FeiTou y ejecuta **FeiTou · Recuperación de emergencia de Wi-Fi** desde Inicio. Esta acción desactiva el servicio. Para desinstalar FeiTou, abre «Aplicaciones instaladas» en Configuración de Windows.
+
+## Desarrollo y pruebas
+
+[Compilación y pruebas](../BUILD.md) · [Componentes y fuentes](../THIRD_PARTY.md) · [Licencia](../LICENSE)
+
+El cliente usa C# y WPF, el servicio inalámbrico usa Rust y el componente Intel usa C++. En una prueba local de bucle invertido IPv6 se verificaron los valores SHA-256 de 17 vídeos simulados, el envío de texto en chino en sentido inverso y el rechazo de una solicitud. No se probaron la conexión inalámbrica real, el cambio de controlador, la conversión de vídeos ni la recuperación de la red.
+
+FeiTou utiliza [nekodrop](https://github.com/zheznanohana/nekodrop) y otros componentes de código abierto. El cliente de escritorio y las modificaciones locales se distribuyen con GPL-2.0-only. Los componentes de terceros conservan sus propias licencias. FeiTou es independiente de Apple y no cuenta con su certificación.
