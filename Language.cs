@@ -183,7 +183,7 @@ internal sealed partial class Desktop {
         Ui<System.Windows.Controls.TextBlock>("OutgoingTitle").Text=Language.L("outgoing");
         Ui<System.Windows.Controls.TextBlock>("Placeholder").Text=Language.L("placeholder");
         Btn("Folder").Content=Language.L("folder");
-        Btn("Retry").Content=Language.L("retry");
+        Btn("Rescan").Content=Language.L("rescan");
         Btn("Allow").Content=Language.L("allow");
         Btn("Deny").Content=Language.L("deny");
         Btn("Pick").Content="＋ "+Language.L("pick");
@@ -198,7 +198,8 @@ internal sealed partial class Desktop {
     // Display only. Do not refresh peer discovery, clear the draft or re-open the service.
     void RenderActions(){
         bool canLook=phase==Phase.Active&&ready&&!finished;
-        Set("Scan",Language.T(canLook?(HasContent?"allowAll":"addFirst"):"scan"));
+        Set("Scan",canLook?ScanHint():Language.T("scan"));
+        Btn("Retry").Content=Language.L(compat&&(phase==Phase.Active||phase==Phase.Idle&&retryHint)?"autoRetry":"retry");
         Btn("Send").Content=Language.L(sending==null?"send":"cancel");
         Btn("Toggle").Content=Language.L(phase==Phase.Idle?"start":phase==Phase.Ending?"ending":"stop");
     }

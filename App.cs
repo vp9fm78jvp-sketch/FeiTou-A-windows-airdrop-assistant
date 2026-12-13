@@ -17,7 +17,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 using Map=System.Collections.Generic.Dictionary<string,object>;
-[assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
 [assembly:AssemblyProduct("飞投 · AirDrop for AX203")]
 [assembly:AssemblyTitle("飞投")]
 
@@ -83,7 +83,8 @@ internal sealed partial class Desktop {
         if(!testing)w.Height=Math.Min(w.Height,SystemParameters.WorkArea.Height-16);
         Btn("Folder").ToolTip=folder;
         Click("Toggle",()=>{if(phase==Phase.Idle)Begin(false);else if(!Busy||Confirm(L("stopAsk")))Stop(false);});
-        Click("Retry",()=>{if(phase==Phase.Idle)Begin(true);else if(!Busy && Confirm(L("retryAsk")))Stop(true);});
+        Click("Retry",()=>{if(phase==Phase.Idle)Begin(!compat);else if(!Busy && Confirm(L(compat?"autoRetryAsk":"retryAsk")) && !Busy && !finished && phase==Phase.Active)Stop(true);});
+        Click("Rescan",Rescan);
         Click("Folder",()=>{Directory.CreateDirectory(folder);Process.Start(new ProcessStartInfo("explorer.exe",Wire.Arg(folder)){UseShellExecute=true});});
         Click("Allow",()=>Respond(true));Click("Deny",()=>Respond(false));
         Click("Pick",()=>{var dlg=new OpenFileDialog{Multiselect=true,Title=L("pickTitle"),CheckFileExists=true};if(dlg.ShowDialog(w)==true)Choose(dlg.FileNames);});
@@ -127,16 +128,17 @@ internal sealed partial class Desktop {
         Visible("Placeholder",selected.Length==0&&Editor.Text.Length==0);
         Btn("Pick").IsEnabled=Btn("Clear").IsEnabled=Editor.IsEnabled=!Busy;
         bool canLook=phase==Phase.Active&&ready&&!finished;
-        if(canLook && HasContent!=wantLook && !Busy && engine!=null){wantLook=HasContent;Command(new {@do="look",on=wantLook});}
-        bool showPeers=canLook&&peers.Count>0&&HasContent;
+        Visible("Rescan",phase==Phase.Active&&(ready||mdnsFailed)&&!Busy&&!finished);
+        Btn("Rescan").IsEnabled=CanRescan;
+        bool showPeers=canLook&&peers.Count>0;
         Visible("Devices",showPeers);Visible("Scan",!showPeers);
         RenderActions();
-        Btn("Send").IsEnabled=sending!=null||(showPeers&&Devices.SelectedIndex>=0&&!Busy);
+        Btn("Send").IsEnabled=sending!=null||(showPeers&&HasContent&&Devices.SelectedIndex>=0&&!Busy&&radioOn&&!paused);
 
         Btn("Toggle").IsEnabled=phase!=Phase.Ending;
 
         Btn("Retry").IsEnabled=!Busy&&!finished;
-        Visible("Retry",phase==Phase.Active&&!compat&&!Busy&&!finished||phase==Phase.Idle&&retryHint);
+        Visible("Retry",phase==Phase.Active&&!Busy&&!finished||phase==Phase.Idle&&retryHint);
     }
     bool retryHint;
     void UpdatePeers(){
@@ -159,7 +161,7 @@ internal sealed partial class Desktop {
     }
     void StartSession(){
         owned=true;ready=firstContact=answered=wantLook=finished=tlsError=false;lastHold=contact=linkFail=0;
-        Change(Phase.Starting);
+        ResetDiscovery();Change(Phase.Starting);
         Status(T("starting"),compat?T("compatConnect"):T("connect"),T("waitReady"));
         if(!Ctrl(new {@do="client-open"})||!Ctrl(new {@do="pin-channel",channel=compat?6:0}))return;
         Ctrl(new {@do="mode",mode="ondemand"});
@@ -175,16 +177,13 @@ internal sealed partial class Desktop {
         if(phase==Phase.Ending){if(off)Returned();return;}
         if(phase==Phase.Idle)return;
         if(radio=="error"){Fail(T("driverFail"));return;}
-        if(phase==Phase.Starting&&radio=="on"&&m.Get("mode")=="ondemand"){
-            int id=epoch;
-            try{
-                if(!testing)engine=new Air(name,folder,Path.Combine(data,"keys"),m=>Post(id,()=>Event(m)),line=>Post(id,()=>Diag(line)),()=>Post(id,()=>{if(phase==Phase.Active)Fail(T("engineExit"));}));
-                Change(Phase.Active);Status(T("launch"),T("opening"),T("waitInterface"));linkFail=Now;
-            }catch(Exception e){Fail(T("engineFail",Safe(e.Message)));return;}
-        }
+        bool opening=phase==Phase.Starting&&radio=="on"&&m.Get("mode")=="ondemand"&&!m.Yes("modeChanging");
+        if(opening)Change(Phase.Active);
         if(phase==Phase.Active){
             if(off){if(Busy)Result(T("interrupted"),T("serviceOff"));Returned();return;}
             if(m.Get("mode")=="off"){Stop(false);return;}
+            ObserveRadio(m,opening);
+            if(opening){OpenEngine(false);if(phase!=Phase.Active)return;}
             Phrase radioName=compat?T("compat"):(Phrase)"AX203";
             Set("Channel",m.Num("channel")>0?Phrase.Join(radioName,"  ·  ",T("channel",m.Get("channel"))):radioName);
         }
@@ -198,10 +197,13 @@ internal sealed partial class Desktop {
         if(!Ctrl(new {@do="mode",mode="off"}))return;
         ShutdownEngine();
     }
-    void ShutdownEngine(){
-        Air current=engine;engine=null;current?.Dispose();
+    Air DetachEngine(){
+        ++engineEpoch;
+        Air current=engine;engine=null;
         if(tempFile!=null){try{File.Delete(tempFile);}catch{}tempFile=null;}
+        return current;
     }
+    void ShutdownEngine(){DetachEngine()?.Dispose();}
     void CloseTransport(){
         epoch++;
         if(pipe!=null){
@@ -216,7 +218,7 @@ internal sealed partial class Desktop {
     void Returned(){
         bool again=restarting;restarting=false;
         CloseTransport();Reset();
-        if(again){compat=true;OpenControl();return;}
+        if(again){compat=!compat;OpenControl();return;}
         Status(T("idle"),T("ended"),T("restored"));
     }
     void Fail(Phrase detail){
@@ -225,8 +227,8 @@ internal sealed partial class Desktop {
         Result(T("troubleshooting"),wasActive?T("recoverTip"):T("installTip"));
     }
     void WaitForPeer(){
-        if(Busy||finished||!ready)return;
-        Status(compat?T("readyCompat"):T("ready"),T("select",name),T("share"),true);
+        if(Busy||finished||!ready||firstContact||mdnsFailed||paused||phase!=Phase.Active)return;
+        Status(compat?T("readyCompat"):T("ready"),T("select",name),reopened?T("reselectPC"):T("share"),true);
     }
     void Tick(){
         if(phase==Phase.Idle)return;
@@ -237,6 +239,8 @@ internal sealed partial class Desktop {
         if(Now-lastPoll>=1.5){lastPoll=Now;if(!Ctrl(new {@do="status"}))return;}
         if(phase!=Phase.Active)return;
         if(finished){if(Now-lastAction>7)Stop(false);return;}
+        DiscoveryTick();
+        if(phase!=Phase.Active)return;
         if(!ready&&Now-linkFail>18){Fail(T("linkTimeout"));return;}
         if(!ready)return;
         if(!Busy&&firstContact&&Now-contact>25){
@@ -248,8 +252,9 @@ internal sealed partial class Desktop {
     }
     void Diag(string line){
         if(phase!=Phase.Active||Busy||finished)return;
+        DiscoveryDiagnostic(line);
         if(!firstContact&&line.IndexOf("connection from [",StringComparison.OrdinalIgnoreCase)>=0){
-            contact=Now;firstContact=true;Trace("tcp-connected");Hold(true);if(phase!=Phase.Active)return;
+            contact=Now;firstContact=true;linkDropped=false;retryAt=0;Refresh();Trace("tcp-connected");Hold(true);if(phase!=Phase.Active)return;
             Status(T("connected"),T("prepare"),T("prepareHint"),true);
         }
         if(line.IndexOf("TLS handshake",StringComparison.OrdinalIgnoreCase)>=0&&line.Contains("failed")){tlsError=true;Trace("tls-failed");}
@@ -311,14 +316,27 @@ internal sealed partial class Desktop {
         if(phase!=Phase.Active)return;
         string type=m.Get("event"),id=m.Get("id"),state=m.Get("state");
         long done=m.Num("done"),total=m.Num("total");
-        if(type!="incoming"&&type!="peer"&&type!="peer_gone"&&type!="send")Trace("event "+Safe(type));
         switch(type){
-            case "link": if(!m.Yes("up")&&ready)LostLink();break;
+            case "ready":Search();break;
+            case "link":Trace("link up="+m.Yes("up"));if(!m.Yes("up")&&(ready||peers.Count>0))LostLink();break;
             case "receiving":
-                if(m.Yes("on")){ready=true;WaitForPeer();Refresh();}else if(ready)LostLink();
+                Trace("receiver on="+m.Yes("on")+" port="+m.Num("port")+" status="+
+                    (m.Get("reason")=="port_held"?"port-held":m.Get("reason").Length>0?"error":"normal"));
+                if(m.Yes("on")){
+                    ready=true;searchSince=Now;slowSearch=false;
+                    Search();WaitForPeer();Refresh();
+                }else if(ready)LostLink();
                 break;
-            case "peer":if(id.Length!=0){peers[id]=Safe(m.Get("name","iPhone"));UpdatePeers();}break;
-            case "peer_gone":peers.Remove(id);UpdatePeers();break;
+            case "looking":case "unwilling":DiscoveryEvent(m);break;
+            case "peer":
+                // Looking can resolve a peer while the listener is still binding.
+                // The engine need not repeat its peer event once we are ready.
+                if(id.Length!=0&&!finished){
+                    BindingResponded();peers[id]=Safe(m.Get("name","iPhone"));
+                    Trace("peers="+peers.Count);UpdatePeers();
+                }
+                break;
+            case "peer_gone":if(peers.Remove(id)){Trace("peers="+peers.Count);UpdatePeers();}break;
             case "asked":Offer(m);break;
             case "answered":
                 if(receiving==id&&m.Get("how")!="accepted")Done(T("requestEnded"),T("expired"),true);break;
@@ -335,20 +353,32 @@ internal sealed partial class Desktop {
                 if(receiving==id)Done(T("receiveLost"),m.Get("reason").Contains("before upload")?T("lostBefore"):T("checkInbox"),true);break;
             case "send":
                 if(sending!=id)break;
+                if(sendStage!=state){
+                    sendStage=state;
+                    Trace("send "+DiagnosticValue(state,"connecting","asking","waiting","sending","finishing","sent","failed","refused","declined","cancelled")
+                          +" reason="+DiagnosticValue(m.Get("reason"),"gone","unreachable","broken","no_answer","stalled"));
+                }
                 if(state=="sent"){Phrase label=selected.Length>0?T("files",selected.Length):T("textOrLink");sending=null;if(selected.Length>0)Choose(new string[0]);else Editor.Clear();Done(T("sent"),T("delivered",label));}
-                else if(state=="failed"||state=="refused"||state=="declined"||state=="cancelled")Done(T("sendFail"),state=="declined"?T("refused"):state=="cancelled"?T("sendCanceled"):T("phoneTip"),true);
+                else if(state=="failed"||state=="refused"||state=="declined"||state=="cancelled"){
+                    string reason=m.Get("reason");
+                    Done(T("sendFail"),T(state=="declined"?"refused":state=="cancelled"?"sendCanceled":
+                        reason=="stalled"||reason=="broken"?"stalled":reason=="gone"?"noPeer":"phoneTip"),true);
+                }
                 else {if(state=="sending"){Progress(done,total);Status(T("sending"),T("toPhone"),Size(done)+(total>0?" / "+Size(total):""),true);}else if(state=="finishing")Status(T("sending"),T("savingPeer"),T("keepAwake"),true);Hold();}
                 break;
             case "fatal":case "error":Fail(T("fatal"));break;
         }
     }
     void LostLink(){
-        ready=false;linkFail=Now;wantLook=false;peers.Clear();UpdatePeers();Trace("link-down");
+        ready=false;linkFail=Now;linkDropped=true;paused=false;hiddenPeers=0;beacon=null;
+        bindingProof=-10;
+        if(!Busy){firstContact=false;tlsError=false;reopened=true;}
+        peers.Clear();UpdatePeers();Trace("link-down");
         Status(T("disconnected"),T("reconnecting"),T("willEnd"));
     }
     void SendNow(){
         if(sending!=null){Command(new {@do="cancel",id=sending});return;}
-        if(!ready||Busy||finished||!HasContent||!(Devices.SelectedItem is KeyValuePair<string,string> peer))return;
+        if(!ready||!radioOn||paused||Busy||finished||!HasContent||!(Devices.SelectedItem is KeyValuePair<string,string> peer))return;
         string[] files=selected;string text=Editor.Text;
         string id="s"+Guid.NewGuid().ToString("N").Substring(0,12);
         object cmd;
@@ -413,6 +443,7 @@ internal sealed partial class Desktop {
         Event(Wire.Parse(@"{""event"":""ready""}"));check(!ready,"false ready");
         Event(Wire.Parse(@"{""event"":""receiving"",""on"":true}"));
         cycle("ready",()=>check(ready && phase==Phase.Active && Ui<TextBlock>("Heading").Text==L("select",name),"ready"));
+        TestDiscovery(check);
         Diag("INFO connection from [fe80::1]:64000");
         check(firstContact&&!Busy&&ready,"connection");
         Event(Wire.Parse(@"{""event"":""asked"",""id"":""r1"",""sender"":""iPhone"",""files"":[{""name"":""海边.mov""},{""name"":""云朵.mov""}],""total"":58654321,""waits"":true}"));
@@ -421,6 +452,9 @@ internal sealed partial class Desktop {
             check(receiving=="r1"&&!answered && Ui<TextBlock>("Offer").Text.Contains(L("files",2)),"pending offer");
             check(Ui<TextBlock>("OfferDetail").Text.Contains("海边.mov") && Btn("Allow").Content.ToString()==L("allow"),"offer detail");
         });
+        int beforeOffer=engineEpoch;
+        ObserveBinding(12,17);Rescan();DiscoveryTick();
+        check(beforeOffer==engineEpoch&&retryAt==0&&Busy,"restarted during offer");
         Respond(true);
         Event(Wire.Parse(@"{""event"":""incoming"",""id"":""r1"",""done"":20480,""total"":40960}"));
         cycle("progress",()=>check(Ui<ProgressBar>("Bar").Value==50 && Ui<TextBlock>("Hint").Text.Contains(L("keepAwake")) && receiving=="r1" && answered,"progress"));
@@ -430,7 +464,7 @@ internal sealed partial class Desktop {
         Change(Phase.Checking);State(Wire.Parse(@"{""feiTouAX203"":false}"));check(!owned&&phase==Phase.Idle,"hardware guard");
         cycle("error",()=>check(Ui<TextBlock>("Hint").Text==L("mismatch"),"localized error"));
         File.WriteAllText(Path.Combine(path,"languages-ok.txt"),"PASS 10 languages, keys and placeholders, OS locale fallback, idle, typed draft, file selection, ready, unanswered offer, 50% progress, completion, failure. "+String.Join(", ",Language.Codes));
-        File.WriteAllText(Path.Combine(path,"ui-ok.txt"),"PASS: idle, guard, on, receiving, first TCP connection, explicit offer, accepted, progress, saved, off");
+        File.WriteAllText(Path.Combine(path,"ui-ok.txt"),"PASS: idle, guard, on, active discovery with empty draft, link recovery, retry limit, generation guard, receiving, first TCP connection, explicit offer, accepted, progress, saved, off");
     }
     static int Recover(){
         if(!Prompt(null,L("recoverTitle"),L("recoverAsk"),true))return 0;

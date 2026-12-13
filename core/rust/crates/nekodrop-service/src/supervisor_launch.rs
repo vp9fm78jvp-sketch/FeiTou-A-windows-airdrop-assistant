@@ -48,6 +48,14 @@ impl Supervisor {
             s.rt.passive = None;
             s.rt.awdl_data = None;
             s.rt.unicast = None;
+            if let Some(session) = &mut s.rt.session {
+                session.radio_ready = None;
+                // A hint and receive counters only describe the old radio.
+                // Keep the session's one-shot unicast protection intact.
+                s.rt.peer = None;
+                s.rx_awdl = 0;
+                s.rx_to_us = 0;
+            }
             (s.rt.card.clone(), s.traits())
         };
         self.publish();
@@ -228,7 +236,13 @@ impl Supervisor {
             }
             s.rt.he = launch.awdl_he80_override.unwrap_or(cfg.high_throughput);
             s.channel = ch;
-            if s.rt.peer.is_some_and(|p| p.0 == ch) && s.config.pin_channel == 0 {
+            if s.rt.ax203_ma {
+                // A previously cached channel gets one attempt. Only fresh
+                // AWDL unicast can qualify it again, including after upgrades.
+                if s.config.peer_channel == ch && matches!(ch, 44 | 149) {
+                    s.config.peer_channel = 0;
+                }
+            } else if s.rt.peer.is_some_and(|p| p.0 == ch) && s.config.pin_channel == 0 {
                 s.config.peer_channel = ch
             }
             s.started_at = now;

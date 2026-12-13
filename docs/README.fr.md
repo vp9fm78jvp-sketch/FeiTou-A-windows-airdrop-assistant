@@ -1,11 +1,11 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou · AirDrop pour Windows
+# FeiTou 1.2 · AirDrop pour Windows
 
 Échangez des fichiers, des photos, des vidéos et du texte entre un PC et un iPhone. Sur le téléphone, choisissez **Partager → AirDrop**. Aucun code QR à scanner, aucun site à ouvrir et aucune application à installer sur l’iPhone.
 
 > [!WARNING]
-> Ce client tiers expérimental n’a pas encore été testé sur un iPhone réel. Il est prévu pour **Windows 11 x64 sur un Lenovo 83D2 équipé d’une version précise de la carte Intel AX203**. Activer AirDrop change temporairement le pilote. **Le Wi-Fi, Clash Party, le Bureau à distance et les téléchargements peuvent être interrompus.** Lisez la [notice d’installation](../installer/Notice.fr.txt) avant de continuer.
+> Ce client tiers est expérimental. Sa validation sur un iPhone réel reste à faire. Il est prévu pour **Windows 11 x64 sur un Lenovo 83D2 équipé d’une version précise de la carte Intel AX203**. Activer AirDrop change temporairement le pilote. **Le Wi-Fi, Clash Party, le Bureau à distance et les téléchargements peuvent être interrompus.** Lisez la [notice d’installation](../installer/Notice.fr.txt) avant de continuer.
 
 <p align="center">
   <img src="idle.fr.png" width="45%" alt="FeiTou en veille" />
@@ -26,20 +26,24 @@ Ouvrez le menu du globe en haut à droite et choisissez l’une des dix langues.
 
 ## Du PC vers l’iPhone
 
-Sur l’iPhone, réglez AirDrop sur **Tout le monde pendant 10 minutes** et gardez l’écran allumé. Déposez les fichiers dans FeiTou ou collez du texte ou un lien. Activez AirDrop, choisissez le téléphone et cliquez sur **Envoyer**. Acceptez le transfert sur l’iPhone. Le texte brut est transmis dans un fichier UTF-8.
+Sur l’iPhone, réglez AirDrop sur **Tout le monde pendant 10 minutes** et gardez l’écran allumé. FeiTou ne cherche les appareils à proximité qu’après un clic sur **Activer AirDrop**. Vous pouvez lancer la recherche avant de choisir les fichiers. Déposez les fichiers dans FeiTou ou collez du texte ou un lien. Choisissez l’iPhone et cliquez sur **Envoyer**. Acceptez le transfert sur l’iPhone. Le texte brut est transmis dans un fichier UTF-8.
 
 FeiTou ne prend pas en charge l’authentification par compte Apple, le mode « Contacts uniquement » ni les codes AirDrop. Consultez le [guide d’Apple](https://support.apple.com/119857) pour les réglages de l’iPhone.
 
 ## Si l’iPhone reste en attente
 
+Annulez la demande en attente sur l’iPhone, puis cliquez sur **Actualiser** dans FeiTou. Seul le moteur de transfert de l’application redémarre. FeiTou ne change pas le mode de la carte Wi-Fi. Attendez que **Prêt à recevoir** s’affiche avant de sélectionner à nouveau le PC sur l’iPhone.
+
 | État dans FeiTou | Marche à suivre |
 | --- | --- |
-| Prêt à recevoir | Le PC n’a pas encore reçu de connexion. Rapprochez les appareils, vérifiez le Bluetooth et sélectionnez de nouveau le PC. |
-| En attente des fichiers | L’iPhone est connecté, mais la demande n’est pas arrivée. Laissez-lui le temps de préparer les vidéos. Si rien ne change, annulez sur l’iPhone et cliquez sur **Mode compatible** sur le PC. |
+| Prêt à recevoir | Le PC n’a pas encore reçu de connexion. Rapprochez les appareils et vérifiez le Bluetooth sur les deux. |
+| En attente des fichiers | L’iPhone est connecté, mais la demande n’est pas arrivée. Laissez-lui le temps de préparer les vidéos. |
 | Demande reçue | Confirmez la réception sur le PC. Refusez toute demande dont l’expéditeur ou les fichiers vous semblent inattendus. |
 | En attente du transfert | La demande a été acceptée, mais aucune donnée n’est arrivée. Gardez l’écran allumé, vérifiez que l’original s’ouvre sur le téléphone et essayez une seule photo. |
 
-Le mode de compatibilité crée une nouvelle session sur le canal 6. Un transfert interrompu ne peut pas reprendre dans une autre session. Avant de réessayer par petits lots, vérifiez les fichiers déjà enregistrés. Conservez les originaux jusqu’à la vérification des copies.
+Si le problème persiste, choisissez **Mode compatible** pour utiliser le canal fixe 6. Cliquez sur **Réessayer en mode auto** pour rétablir la sélection automatique du canal. **Le changement de mode interrompt la connexion sans fil.**
+
+Un transfert interrompu ne peut pas reprendre dans une autre session. Avant de réessayer par petits lots, vérifiez les fichiers déjà enregistrés. Conservez les originaux jusqu’à la vérification des copies.
 
 ## Installation et rétablissement du Wi-Fi
 

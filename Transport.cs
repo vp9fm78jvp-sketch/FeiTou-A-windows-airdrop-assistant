@@ -51,7 +51,9 @@ internal sealed class Air: IDisposable {
         var env=si.EnvironmentVariables;
         env.Remove("NEKODROP_IDENTITY");env["NEKODROP_SERVICE_ID"]=identity;
         env["NEKODROP_MEDIA_MODE"]="original";env["NEKODROP_PRESERVE_TIMESTAMPS"]="1";
-        env["NEKODROP_BLE_STANDBY"]=port==0?"1":"0";
+        // The panel requests active discovery as soon as the engine is ready.
+        // Acquiring a second, passive beacon first can stall receiver startup.
+        env["NEKODROP_BLE_STANDBY"]="0";
         env["RUST_LOG"]="info";
         p=new Process{StartInfo=si,EnableRaisingEvents=true};
         p.OutputDataReceived+=(s,e)=>{
@@ -64,10 +66,11 @@ internal sealed class Air: IDisposable {
         catch{Dispose();throw;}
     }
     public void Send(object cmd){Wire.Write(input,cmd);}
-    public void Dispose(){
+    public void Dispose(){Close(1700);}
+    internal void Close(int waitMs){
         if(Interlocked.Exchange(ref closing,1)!=0)return;
         try{Send(new {@do="quit"});}catch{}
-        try{if(!p.WaitForExit(1700)){p.Kill();p.WaitForExit(750);}}catch{}
+        try{if(!p.WaitForExit(waitMs)){p.Kill();p.WaitForExit(750);}}catch{}
         p.Dispose();
     }
 }

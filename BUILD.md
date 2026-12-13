@@ -47,6 +47,10 @@ Get-Content .\verify\loopback-result.json -Raw | ConvertFrom-Json
 
 桌面测试使用通用设备名「飞投 PC」渲染界面，在本机回环地址启动两份协议引擎，传输 17 个随机模拟文件并核对内容，然后测试反向中文文字和拒收。不会连接无线服务或注册托盘。测试日志包含本地路径，只在本机保留。
 
+1.2 的模拟测试还覆盖了空白草稿时发现设备、手机先于监听端就绪、接口重建、搜索失败后单独恢复、旧进程回调隔离、自动恢复次数限制和接收确认期间的保护。无线服务测试覆盖初始信道等待时间、固定信道、信道提示变化和上次信道缓存。桌面测试不启动驱动，无法据此判断真实 iPhone 能否完成握手。
+
+排查时可查看本机的 `%LOCALAPPDATA%\FeiTou\session.log`。按时间先看 `radio`、`link` 和 `receiver`，再看 `looking`、`mdns query`、`tcp-connected` 和 `ask`。其中 `receiver on=True` 只说明本地开始监听，`hidden count=0` 也可能是搜索停止时清零。桌面日志只记录有限的事件、计数和状态，不写入设备名、文件名、地址或原始诊断行。
+
 ## 本地化
 
 桌面端的十份 JSON 文件位于 i18n，编译时会嵌入 FeiTou.exe。语言偏好由当前 Windows 用户的 `HKCU\Software\FeiTou` 下的 Language 值保存。安装向导的语言列表位于 FeiTou.iss，自定义文字和启动提示位于 installer。修改语言时要同步更新 README 互链。
@@ -64,6 +68,7 @@ python tests/check_locales.py
 | 文件或目录 | 内容 |
 | --- | --- |
 | App.cs、Panel.xaml | 窗口、托盘、收发确认、进度和超时 |
+| Discovery.cs | 主动搜索、接口变化、收发进程恢复、匿名诊断和模拟测试 |
 | Language.cs、i18n | 运行时切换、语言偏好、动态状态文案与翻译资源 |
 | Transport.cs | 管道通信、AirDrop 子进程与 UTF-8 JSON 事件 |
 | LoopTest.cs | 双进程回环测试 |

@@ -1,11 +1,11 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou · AirDrop para Windows
+# FeiTou 1.2 · AirDrop para Windows
 
 Comparte archivos, fotos, vídeos y texto entre un PC y un iPhone. En el teléfono basta con usar **Compartir → AirDrop**. No hace falta escanear códigos QR, abrir una página web ni instalar otra aplicación en el iPhone.
 
 > [!WARNING]
-> Este cliente experimental de terceros aún no se ha probado con un iPhone real. Está diseñado para **Windows 11 x64 en un Lenovo 83D2 con una variante concreta del Intel AX203**. Al activar AirDrop, el controlador inalámbrico cambia temporalmente. **Pueden interrumpirse el Wi-Fi, Clash Party, el Escritorio remoto y las descargas.** Lee el [aviso de instalación](../installer/Notice.es.txt) antes de continuar.
+> Este cliente de terceros es experimental. La validación con un iPhone real sigue pendiente. Está diseñado para **Windows 11 x64 en un Lenovo 83D2 con una variante concreta del Intel AX203**. Al activar AirDrop, el controlador inalámbrico cambia temporalmente. **Pueden interrumpirse el Wi-Fi, Clash Party, el Escritorio remoto y las descargas.** Lee el [aviso de instalación](../installer/Notice.es.txt) antes de continuar.
 
 <p align="center">
   <img src="idle.es.png" width="45%" alt="FeiTou en espera" />
@@ -26,20 +26,24 @@ Abre el menú del globo terráqueo en la esquina superior derecha y elige uno de
 
 ## Del PC al iPhone
 
-En el iPhone, permite recibir por AirDrop de **Todos durante 10 minutos** y mantén la pantalla encendida. Arrastra los archivos a FeiTou o pega texto o un enlace. Activa AirDrop, selecciona el teléfono y pulsa **Enviar**. Acepta la transferencia en el iPhone. El texto sin formato se envía como archivo de texto UTF-8.
+En el iPhone, permite recibir por AirDrop de **Todos durante 10 minutos** y mantén la pantalla encendida. FeiTou solo busca dispositivos cercanos cuando pulsas **Activar AirDrop**. No hace falta elegir archivos antes de iniciar la búsqueda. Arrastra los archivos a FeiTou o pega texto o un enlace. Selecciona el teléfono y pulsa **Enviar**. Acepta la transferencia en el iPhone. El texto sin formato se envía como archivo de texto UTF-8.
 
 FeiTou no admite la autenticación con la cuenta de Apple, el modo «Solo contactos» ni los códigos de AirDrop. Consulta la [guía de Apple](https://support.apple.com/119857) para configurar el teléfono.
 
 ## Si el iPhone se queda esperando
 
+Cancela la solicitud pendiente en el iPhone y pulsa **Actualizar** en FeiTou. Esta acción reinicia solo el motor de transferencia de la aplicación y mantiene el adaptador Wi-Fi en su modo actual. Espera a que aparezca **Listo para recibir** y vuelve a seleccionar el PC en el iPhone.
+
 | Estado en FeiTou | Qué hacer |
 | --- | --- |
-| Listo para recibir | El PC aún no ha recibido ninguna conexión. Acerca los dispositivos, comprueba Bluetooth y vuelve a seleccionar el PC. |
-| Esperando archivos | El teléfono se ha conectado, pero aún no ha enviado la solicitud. Dale tiempo para preparar los vídeos. Si no avanza, cancela en el teléfono y pulsa **Modo compatible** en el PC. |
+| Listo para recibir | El PC aún no ha recibido ninguna conexión. Acerca los dispositivos y comprueba el Bluetooth en ambos. |
+| Esperando archivos | El teléfono se ha conectado, pero aún no ha enviado la solicitud. Dale tiempo para preparar los vídeos. |
 | Solicitud entrante | Confirma la recepción en el PC. Rechaza los archivos o remitentes que no reconozcas. |
 | Esperando la transferencia | Ya has aceptado, pero los datos aún no han llegado. Mantén la pantalla encendida, comprueba que puedas abrir el original en el teléfono y prueba con una foto. |
 
-El modo de compatibilidad inicia una sesión nueva en el canal 6. Una transferencia interrumpida no se puede reanudar en otra sesión. Comprueba lo que ya se ha guardado antes de volver a enviar los archivos en grupos pequeños. Conserva los originales hasta verificar las copias.
+Si el problema persiste, selecciona **Modo compatible** para fijar el canal 6. Pulsa **Reintentar en modo auto** para volver a la selección automática del canal. **Cambiar de modo interrumpe la conexión inalámbrica.**
+
+Una transferencia interrumpida no se puede reanudar en otra sesión. Comprueba lo que ya se ha guardado antes de volver a enviar los archivos en grupos pequeños. Conserva los originales hasta verificar las copias.
 
 ## Instalación y recuperación de Wi-Fi
 

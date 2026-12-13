@@ -145,6 +145,8 @@ enum Work {
 // The AX203 Ma shares the user's only Wi-Fi adapter. Each explicit session
 // expires independently of panel visibility, discovery traffic and BLE wakes.
 struct ManualSession {
+    // First Ready for this radio generation, independent of transfer touches.
+    radio_ready: Option<Instant>,
     // Start the idle clock only once the radio is ready, not during a bind.
     last_use: Option<Instant>,
     // The first unicast may precede /Ask while iOS prepares media. Keep
@@ -155,6 +157,9 @@ struct ManualSession {
     transfers: HashMap<u64, Instant>,
 }
 impl ManualSession {
+    fn preparing(&self, now: Instant) -> bool {
+        self.prepare_until.is_some_and(|until| now < until)
+    }
     fn busy(&self, now: Instant) -> bool {
         // Allow the engine's 120 s /Upload wait plus dispatch/polling slack.
         self.transfers
@@ -424,6 +429,7 @@ impl SupervisorInner {
         self.config.mode = NetMode::OnDemand;
         self.config.idle_seconds = 240;
         self.rt.session = Some(ManualSession {
+            radio_ready: None,
             last_use: None,
             prepare_until: None,
             transfers: HashMap::new(),
@@ -563,6 +569,11 @@ impl SupervisorInner {
             "stationRetained": self.rt.retained,
             "effectiveMode": self.effective_mode().as_wire_str(),
             "channel": self.channel,
+            "radioGeneration": self.rt.generation,
+            "peerHint": self.rt.peer.map_or(0, |p| p.0),
+            "rxAwdl": self.rx_awdl,
+            "rxAddressed": self.rx_to_us,
+            "awdlUnicast": self.rt.unicast.unwrap_or(0),
             "country": self.config.country,
             "fastUnlock": self.config.fast_unlock,
             "coexPlan": self.config.coex_plan,

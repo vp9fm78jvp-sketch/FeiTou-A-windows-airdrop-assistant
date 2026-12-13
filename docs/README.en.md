@@ -1,11 +1,11 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou · AirDrop for Windows
+# FeiTou 1.2 · AirDrop for Windows
 
 Share files, photos, videos and text between Windows and an iPhone. On the phone, use **Share → AirDrop**. No QR code, website or extra iPhone app is required.
 
 > [!WARNING]
-> This experimental third-party client has not been tested on a real iPhone. It targets **Windows 11 x64 on the Lenovo 83D2 with a specific Intel AX203 adapter**. Starting AirDrop temporarily switches the wireless driver. **Wi-Fi, Clash Party, downloads or Remote Desktop may disconnect.** Review the [installation notice](../installer/Notice.en.txt) before installing.
+> This is an experimental third-party client. Transfers with a real iPhone have yet to be verified. It targets **Windows 11 x64 on the Lenovo 83D2 with a specific Intel AX203 adapter**. Starting AirDrop temporarily switches the wireless driver. **Wi-Fi, Clash Party, downloads or Remote Desktop may disconnect.** Review the [installation notice](../installer/Notice.en.txt) before installing.
 
 <p align="center">
   <img src="idle.en.png" width="45%" alt="FeiTou in standby" />
@@ -26,20 +26,24 @@ Open the globe menu in the upper right to switch instantly between the ten langu
 
 ## Send from PC to iPhone
 
-Set AirDrop on your iPhone to **Everyone for 10 Minutes**. Keep the screen awake. Drop files into FeiTou or paste text or a link. Start AirDrop, select the phone and click **Send**. Accept the transfer on your iPhone. Plain text travels as a UTF-8 text file.
+Set AirDrop on the iPhone to **Everyone for 10 Minutes** and keep the screen awake. FeiTou starts looking for nearby phones only when you click **Start AirDrop**. You can search before choosing files. Drop files into FeiTou or paste text or a link, select the iPhone and click **Send**. Accept the transfer on the phone. Plain text is sent as a UTF-8 text file.
 
 FeiTou does not support Apple Account authentication, Contacts Only mode or AirDrop codes. See [Apple’s AirDrop guide](https://support.apple.com/119857) for iPhone settings.
 
 ## If the iPhone keeps waiting
 
+Cancel the pending request on the iPhone, then click **Refresh** in FeiTou. This restarts only the app’s transfer engine and leaves the Wi-Fi adapter as it is. Wait for **Ready to receive** before selecting the PC again on the iPhone.
+
 | FeiTou status | What to do |
 | --- | --- |
-| Ready to receive | No connection has reached the PC yet. Bring the devices closer, check Bluetooth and select the PC again. |
-| Waiting for files | The phone has connected but has not sent a file request. Allow time for video preparation. If nothing changes, cancel on the phone and select **Compatibility mode** on the PC. |
+| Ready to receive | The PC has not received a connection yet. Bring the devices closer and check Bluetooth on both. |
+| Waiting for files | The phone has connected but has not sent a file request. Give it time to prepare videos. |
 | Incoming request | Review the request on the PC. Decline unexpected files or senders. |
 | Waiting for transfer | The request was accepted but no data has arrived. Keep the screen awake, open the original on your phone and try one photo. |
 
-Compatibility mode starts a fresh session on channel 6. Transfers cannot resume across sessions. Check which files were saved before retrying in smaller batches. Keep the originals until you verify the copies.
+If the problem persists, choose **Compatibility mode** to use channel 6. Choose **Retry auto** to restore automatic channel selection. **Switching modes interrupts the wireless connection.**
+
+Transfers cannot resume across sessions. Check which files were saved before retrying in smaller batches. Keep the originals until you verify the copies.
 
 ## Installation and Wi-Fi recovery
 

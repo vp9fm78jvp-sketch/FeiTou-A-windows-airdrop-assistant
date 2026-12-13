@@ -6,6 +6,11 @@ impl Supervisor {
         let (card, traits, cfg, before, preferred, reconnect, taken) = {
             let mut s = self.lock();
             s.rt.generation += 1;
+            if s.rt.ax203_ma {
+                s.rt.unicast = None;
+                s.rx_awdl = 0;
+                s.rx_to_us = 0;
+            }
             s.rt.station = false;
             s.rt.retained = false;
             let preferred =

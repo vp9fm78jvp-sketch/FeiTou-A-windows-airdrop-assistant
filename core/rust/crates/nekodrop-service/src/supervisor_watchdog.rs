@@ -241,8 +241,7 @@ impl SupervisorInner {
         let last_use = if let Some(session) = &self.rt.session {
             // Preparation suppresses idle hand-back and automatic moves.
             // An actual completion still starts the normal 5 s hand-back.
-            let preparing = self.rt.quick.is_none()
-                && session.prepare_until.is_some_and(|until| now < until);
+            let preparing = self.rt.quick.is_none() && session.preparing(now);
             if preparing || session.busy(now) || self.rt.quick.is_some_and(|t| now < t) {
                 return;
             }
@@ -282,7 +281,16 @@ impl SupervisorInner {
                 return;
             }
             if let Some((ch, t)) = self.rt.peer {
+                // A single peer hint on channel 6 used to restart the radio
+                // after 10 s, sometimes immediately after a long standby.
+                // Wait from Ready, not from the beginning of driver binding.
+                let settled = !self.rt.ax203_ma
+                    || self.channel != 6
+                    || (self.rt.session.as_ref().and_then(|s| s.radio_ready)
+                        .is_some_and(|ready| age(now, ready) >= seconds(20))
+                        && age(now, t) >= AwdlChannelPolicy::PEER_CHANNEL_STEADY);
                 if ch != self.channel
+                    && settled
                     && AwdlChannelPolicy::channel_move_ready(
                         matches!(self.channel, 44 | 149),
                         age(now, self.last_data),
@@ -368,11 +376,16 @@ impl Supervisor {
                 }
                 if let Some(ch @ (44 | 149)) = v["channel"].as_i64() {
                     let ch = ch as i32;
-                    if s.config.pin_channel == 0 && !s.rt.avoid5 {
+                    // Keep the hint observable during a fixed channel-6 retry.
+                    // Only an explicit return to automatic mode may follow it.
+                    if (s.config.pin_channel == 0 && !s.rt.avoid5)
+                        || (s.rt.ax203_ma && s.config.pin_channel == 6)
+                    {
                         if s.rt.peer.is_none_or(|p| p.0 != ch) {
-                            s.rt.peer = Some((ch, now))
+                            s.rt.peer = Some((ch, now));
+                            changed = true;
                         }
-                        if s.channel == ch {
+                        if !s.rt.ax203_ma && s.channel == ch {
                             s.config.peer_channel = ch;
                             save = true
                         }
@@ -394,6 +407,7 @@ impl Supervisor {
             match ev {
                 Ready { channel } => {
                     if let Some(session) = &mut s.rt.session {
+                        session.radio_ready.get_or_insert(now);
                         session.last_use.get_or_insert(now);
                     }
                     if s.state != RadioState::On {
@@ -493,7 +507,9 @@ impl Supervisor {
                     if let (Some(sub), Some(done)) = (tx_submitted, tx_done) {
                         if s.state == RadioState::On
                             && s.rt.wanted
-                            && !s.rt.session.as_ref().is_some_and(|v| v.busy(now))
+                            && !s.rt.session.as_ref().is_some_and(|v| {
+                                v.busy(now) || v.preparing(now) || s.rt.quick.is_some()
+                            })
                             && s.tx_stall.observe(*sub, *done, tx_failed.unwrap_or(0), now)
                         {
                             let again = s.rt.stall.is_some_and(|t| {
@@ -574,7 +590,19 @@ impl Supervisor {
                     continue;
                 }
                 if !output.radio {
-                    s.awdl_line(&output.line, now)
+                    s.awdl_line(&output.line, now);
+                    // Multiple host-directed data frames from this generation,
+                    // not a broadcast, a channel hint, or a lone stray frame.
+                    if s.rt.ax203_ma
+                        && s.state == RadioState::On
+                        && s.config.pin_channel == 0
+                        && matches!(s.channel, 44 | 149)
+                        && s.config.peer_channel != s.channel
+                        && s.rt.unicast.is_some_and(|count| count >= 2)
+                    {
+                        s.config.peer_channel = s.channel;
+                        self.save(&s);
+                    }
                 }
             }
             self.log(&format!(

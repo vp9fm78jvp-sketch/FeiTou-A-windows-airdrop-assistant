@@ -4,6 +4,7 @@ use crate::card_catalog::ChipKind;
 #[derive(Default)]
 struct Sim {
     saved_mode: Option<NetMode>,
+    saved_peer_channel: i32,
     no_rotation: bool,
     ops: Vec<String>,
     lines: Vec<Output>,
@@ -49,6 +50,15 @@ impl MockHardwareBackend {
             line: line.into(),
         })
     }
+    fn awdl_status(&self, rx: u64) {
+        let mut m = self.state();
+        let generation = m.generation;
+        m.lines.push(Output {
+            generation,
+            radio: false,
+            line: format!("peers 1 | rx action 42, data 24 | unicast rx {rx} | sync tree"),
+        });
+    }
     fn ordered(&self, ops: &[&str]) {
         let m = self.state();
         let mut all = m.ops.iter();
@@ -79,6 +89,7 @@ impl HardwareBackend for MockHardwareBackend {
     }
     fn persist(&self, cfg: &ServiceConfig) {
         self.state().saved_mode = Some(cfg.mode);
+        self.state().saved_peer_channel = cfg.peer_channel;
         self.record("save")
     }
     fn find(&self, _: Option<&str>) -> Option<CardInfo> {
@@ -448,12 +459,7 @@ fn ax203_ma_first_unicast() {
         assert!(h.state().awdl);
     };
     let status = |rx: u64, n| {
-        let generation = h.state().generation;
-        h.state().lines.push(Output {
-            generation,
-            radio: false,
-            line: format!("peers 1 | rx action 42, data 24 | unicast rx {rx} | sync tree"),
-        });
+        h.awdl_status(rx);
         tick(n);
     };
     let deadline = || s.lock().rt.session.as_ref().unwrap().prepare_until;
@@ -472,6 +478,11 @@ fn ax203_ma_first_unicast() {
     h.line("event: peer-channel 44");
     status(1, 5);
     assert_eq!(deadline(), Some(t + sec(125)));
+    // A stall indication must not restart the radio during preparation.
+    for n in [10, 26] {
+        h.line("tx: 50 submitted, 0 done, 0 failed");
+        tick(n);
+    }
     status(20, 124);
     assert_eq!(h.state().generation, generation);
     tick(125);
@@ -517,6 +528,127 @@ fn ax203_ma_first_unicast() {
     tick(282);
     assert!(!h.state().proxy);
     assert_eq!(s.snapshot()["radio"], "error");
+}
+#[cfg_attr(test, test)]
+fn ax203_ma_settles_before_following() {
+    let (s, h, t) = setup_ax203_ma();
+    let tick = |n| s.tick(t + sec(n));
+    let mode = |m: &str, n| {
+        s.dispatch(1, &json!({"do":"mode","mode":m}), t + sec(n));
+        tick(n);
+    };
+    s.boot();
+    tick(0);
+    s.dispatch(1, &json!({"do":"client-open"}), t);
+    // A long idle service and a slow bind do not count towards readiness.
+    mode("ondemand", 100);
+    h.line("ready on channel 6");
+    tick(108);
+    let generation = h.state().generation;
+    h.line("event: peer-channel 44");
+    tick(109);
+    assert_eq!(s.snapshot()["peerHint"], 44);
+    tick(119); // over 10 seconds after Ready
+    h.line("ready on channel 6"); // repeated Ready cannot reset the clock
+    tick(127);
+    assert_eq!(s.snapshot()["radioGeneration"], generation);
+    assert_eq!(s.snapshot()["channel"], 6);
+    tick(128);
+    assert_eq!(s.snapshot()["radioGeneration"], generation + 1);
+    assert_eq!(s.snapshot()["channel"], 44);
+    assert_eq!(h.state().saved_peer_channel, 0);
+
+    // The target's hint, radio counters and a stray unicast are insufficient
+    // to cache 44. Ignore stale stats from the previous daemon, too.
+    h.line("ready on channel 44");
+    h.line("event: peer-channel 44");
+    h.line("rx: 220 frames, 12 addressed to us, 35 AWDL action frames");
+    h.state().lines.push(Output {
+        generation,
+        radio: false,
+        line: "peers 1 | unicast rx 20 | sync tree".into(),
+    });
+    tick(129);
+    let snap = s.snapshot();
+    assert_eq!(snap["rxAwdl"], 35);
+    assert_eq!(snap["rxAddressed"], 12);
+    assert_eq!(snap["awdlUnicast"], 0);
+    assert_eq!(s.lock().config.peer_channel, 0);
+    h.awdl_status(1);
+    tick(130);
+    assert_eq!(s.snapshot()["awdlUnicast"], 1);
+    assert_eq!(h.state().saved_peer_channel, 0);
+    h.awdl_status(2);
+    tick(131);
+    assert_eq!(h.state().saved_peer_channel, 44);
+    mode("off", 132);
+    assert_eq!(s.snapshot()["awdlUnicast"], 0);
+    assert_eq!(s.snapshot()["rxAwdl"], 0);
+    assert_eq!(s.snapshot()["rxAddressed"], 0);
+
+    // A remembered channel can seed the next automatic attempt. If that
+    // attempt gets no unicast it must not keep seeding later attempts.
+    mode("ondemand", 135);
+    assert_eq!(s.snapshot()["channel"], 44);
+    assert_eq!(s.snapshot()["awdlUnicast"], 0);
+    assert_eq!(s.snapshot()["rxAwdl"], 0);
+    assert_eq!(s.snapshot()["rxAddressed"], 0);
+    h.line("ready on channel 44");
+    tick(136);
+    mode("off", 137);
+    assert_eq!(h.state().saved_peer_channel, 0);
+    mode("ondemand", 140);
+    assert_eq!(s.snapshot()["channel"], 6);
+    mode("off", 141);
+}
+#[cfg_attr(test, test)]
+fn ax203_ma_hint_stability_and_fixed_retry() {
+    let (s, h, t) = setup_ax203_ma();
+    let tick = |n| s.tick(t + sec(n));
+    let start = |pin, n| {
+        s.dispatch(1, &json!({"do":"pin-channel","channel":pin}), t + sec(n));
+        s.dispatch(1, &json!({"do":"mode","mode":"ondemand"}), t + sec(n));
+        tick(n);
+        h.line("ready on channel 6");
+        tick(n);
+    };
+    s.boot();
+    tick(0);
+    s.dispatch(1, &json!({"do":"client-open"}), t);
+    start(6, 1);
+    let generation = h.state().generation;
+    h.line("event: peer-channel 44");
+    h.awdl_status(0);
+    tick(2);
+    tick(130);
+    let snap = s.snapshot();
+    assert_eq!(snap["pinChannel"], 6);
+    assert_eq!(snap["peerHint"], 44);
+    assert_eq!(snap["awdlUnicast"], 0);
+    assert_eq!(snap["radioGeneration"], generation);
+    assert_eq!(h.state().saved_peer_channel, 0);
+    assert!(h.state().no_rotation);
+    s.dispatch(1, &json!({"do":"mode","mode":"off"}), t + sec(131));
+    tick(131);
+
+    // Only the user can return to automatic mode. Discard the old hint.
+    start(0, 135);
+    assert!(!h.state().no_rotation);
+    assert_eq!(s.snapshot()["peerHint"], 0);
+    let generation = h.state().generation;
+    h.line("event: peer-channel 44");
+    tick(136);
+    h.line("event: peer-channel 149");
+    tick(150);
+    tick(155); // Ready for 20 s, latest hint only 5 s old
+    h.line("event: peer-channel 149");
+    tick(164);
+    assert_eq!(s.snapshot()["radioGeneration"], generation);
+    assert_eq!(s.snapshot()["peerHint"], 149);
+    tick(165);
+    assert_eq!(s.snapshot()["channel"], 149);
+    assert_eq!(s.snapshot()["radioGeneration"], generation + 1);
+    assert_eq!(h.state().saved_peer_channel, 0);
 }
 #[cfg_attr(test, test)]
 fn demand() {
@@ -914,7 +1046,10 @@ fn control_contract() {
     assert_eq!(reply[0], json!({"event":"card-manual","error":""}));
     assert_eq!(s.snapshot()["manualModel"], "mt7922");
     let snapshot = s.snapshot();
-    let expected="event feiTouAX203 radio mode modeChanging stationRetained effectiveMode channel country fastUnlock coexPlan pinChannel highThroughput dataPlaneAccel stationWifi6 supportedOptions keepWindowsMac quickReleaseOnDemand idleSeconds card manualCard manualModel wifi stationTapId detail deaf ssid scanning wifiError concurrentFallback networks known";
+    let expected="event feiTouAX203 radio mode modeChanging stationRetained effectiveMode channel country fastUnlock coexPlan pinChannel highThroughput dataPlaneAccel stationWifi6 supportedOptions keepWindowsMac quickReleaseOnDemand idleSeconds card manualCard manualModel wifi stationTapId detail deaf ssid scanning wifiError concurrentFallback networks known radioGeneration peerHint rxAwdl rxAddressed awdlUnicast";
+    for key in ["radioGeneration","peerHint","rxAwdl","rxAddressed","awdlUnicast"] {
+        assert!(snapshot[key].is_u64(), "{key}");
+    }
     assert_eq!(
         snapshot.as_object().unwrap().len(),
         expected.split_whitespace().count()
@@ -968,6 +1103,8 @@ pub fn selftest() {
     ax203_vendor_idle_no_restore();
     ax203_ma_manual_session();
     ax203_ma_first_unicast();
+    ax203_ma_settles_before_following();
+    ax203_ma_hint_stability_and_fixed_retry();
     sleep_and_wake();
     concurrent();
     demand();
