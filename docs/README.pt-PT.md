@@ -1,6 +1,6 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2.1 · AirDrop para Windows
+# FeiTou 1.2.2 · AirDrop para Windows
 
 Partilhe ficheiros, fotografias, vídeos e texto entre o computador e o iPhone. No telefone, use **Partilhar → AirDrop**. Não precisa de ler códigos QR, abrir uma página web ou instalar outra aplicação no iPhone.
 
@@ -20,7 +20,7 @@ Abra o menu com o ícone do globo no canto superior direito e escolha um dos dez
 
 ## Usar a nova interface com o FeiTou já instalado
 
-Termine a sessão de transferência e clique em **Sair do FeiTou** no canto inferior direito da janela anterior. Se fechar apenas a janela, o FeiTou mantém-se ativo na área de notificação. Abra `FeiTou-1.2.1-Desktop.exe` para usar a nova interface sem reinstalar a aplicação.
+Termine a sessão de transferência e clique em **Sair do FeiTou** no canto inferior direito da janela anterior. Se fechar apenas a janela, o FeiTou mantém-se ativo na área de notificação. Abra `FeiTou-1.2.2-Desktop.exe` para usar a nova interface sem reinstalar a aplicação.
 
 A interface usa o serviço sem fios, o motor de transferência e o controlador já instalados. As funcionalidades do serviço dependem da versão instalada. Para atualizar o serviço, desinstale a versão anterior nas Definições do Windows e execute o instalador completo. Só a aplicação instalada permite o arranque automático ao iniciar sessão.
 
@@ -35,6 +35,8 @@ A interface usa o serviço sem fios, o motor de transferência e o controlador j
 1. No iPhone, permita a receção por AirDrop de **Todas as pessoas durante 10 minutos** e mantenha o ecrã ligado. No computador, clique em **Ativar AirDrop**. Pode pesquisar antes de escolher ficheiros.
 2. Em **Enviar para o iPhone**, a secção **Dispositivos de destino** está sempre visível. **Clique no nome do seu iPhone**, mesmo que seja o único dispositivo da lista. Se não aparecer, clique em **Atualizar**.
 3. Arraste ficheiros para o FeiTou ou cole texto ou uma ligação. Clique em **Enviar** e aceite a transferência no iPhone. O texto simples é enviado num ficheiro UTF-8.
+
+Selecione vários ficheiros com **Adicionar ficheiros** ou arraste-os de uma só vez ou por grupos. A lista mostra o total. Clique em **×** para remover um item ou em **Limpar lista** para remover todos. Os originais mantêm-se intactos.
 
 O FeiTou não suporta autenticação com a conta Apple, o modo «Só contactos» nem códigos do AirDrop. Consulte o [guia da Apple](https://support.apple.com/119857) para configurar o iPhone.
 

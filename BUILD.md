@@ -33,11 +33,13 @@ ISCC.exe .\FeiTou.iss
 
 ## 单独构建免重装界面
 
-运行 `.\compile.ps1 -Dotnet (Get-Command dotnet.exe).Source -Companion` 可生成 `dist/FeiTou-1.2.1-Desktop.exe`。它复用 Program Files 下已安装的飞投服务和指定版本的引擎，保留原有单实例互斥和服务身份检查。不会从下载目录启动同名引擎，不提供开机启动和应急恢复操作。若安装的引擎与此版本不匹配，启动时会提示安装完整版。主程序和免重装界面无法同时运行。
+运行 `.\compile.ps1 -Dotnet (Get-Command dotnet.exe).Source -Companion` 可生成 `dist/FeiTou-1.2.2-Desktop.exe`。它复用 Program Files 下已安装的飞投服务和指定版本的引擎，保留原有单实例互斥和服务身份检查。不会从下载目录启动同名引擎，不提供开机启动和应急恢复操作。若安装的引擎与此版本不匹配，启动时会提示安装完整版。主程序和免重装界面无法同时运行。
 
 ## 离线测试
 
-1.2.1 的界面自检会在实际 WPF 控件中模拟发现和选择设备，验证同名手机、设备离开、明确选择后再发送，并对输入框、文件名称、空白区域派发模拟拖放事件。覆盖本地多文件、链接、文字、位图、虚拟附件、错误及清理。结果见 `verify/drop-ok.txt` 和 `verify/ui-ok.txt`。这些测试未涉及真实的聊天软件或浏览器拖动操作。
+1.2.2 的界面自检会在实际 WPF 控件中模拟发现和选择设备，验证同名手机、设备离开、明确选择后再发送，并对输入框、文件名称、空白区域派发模拟拖放事件。结果见 `verify/drop-ok.txt` 和 `verify/ui-ok.txt`。这些测试未涉及真实的聊天软件或浏览器拖动操作。
+
+批量拖放自检覆盖一次拖入 12 个本地文件、两批有重叠的文件去重后保留 17 个、连续 10 次单文件拖入、一次拖入 12 个虚拟附件，以及同名文件处理、逐项移除和清空。结果见 `verify/batch-ok.txt`。回环测试结果中的 `routedFromWpfDrop` 表示测试是否使用了由界面拖放和发送操作生成的文件列表。
 
 在同一 PowerShell 会话里执行以下命令。固件解析自检要用上游完整的 Intel 固件集，安装包只打入本机所需的一个固件文件。
 
@@ -76,6 +78,7 @@ python tests/check_locales.py
 | App.cs、Panel.xaml | 窗口、托盘、收发确认、进度和超时 |
 | Discovery.cs | 主动搜索、接口变化、收发进程恢复、匿名诊断和模拟测试 |
 | Drop.cs、VirtualFiles.cs | 拖放事件、附件流、文件暂存与清理、自检 |
+| FileQueue.cs | 批量拖入、追加、列表移除、同名临时副本、从拖放到发送的回环测试 |
 | Language.cs、i18n | 运行时切换、语言偏好、动态状态文案与翻译资源 |
 | Transport.cs | 管道通信、AirDrop 子进程与 UTF-8 JSON 事件 |
 | LoopTest.cs | 双进程回环测试 |

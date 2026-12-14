@@ -256,7 +256,8 @@ internal static class LoopTest
             string outbox = Directory.CreateDirectory(Path.Combine(scratch, "out")).FullName;
             string ai = Directory.CreateDirectory(Path.Combine(scratch, "A")).FullName;
             string bi = Directory.CreateDirectory(Path.Combine(scratch, "B")).FullName;
-            var files = Fixtures(outbox);
+            var files = Desktop.DroppedBatchForLoopback(Fixtures(outbox));
+            report["routedFromWpfDrop"]=true;
             const string message = "近传回环核验\r\n第二行，中文与空格 abc 123 🌊";
             string note = Path.Combine(outbox, "反向文字.txt");
             string denied = Path.Combine(outbox, "拒绝接收.txt");

@@ -188,7 +188,8 @@ internal sealed partial class Desktop {
         Btn("Allow").Content=Language.L("allow");
         Btn("Deny").Content=Language.L("deny");
         Btn("Pick").Content="＋ "+Language.L("pick");
-        Btn("Clear").Content=Language.L("clear");
+        Btn("Clear").Content=Language.L("clearFiles");
+        RenderFiles();
         Btn("Copy").Content=Language.L(copyKey);
         Btn("Help").Content=Language.L("help");
         Btn("Quit").Content=Language.L("quit");

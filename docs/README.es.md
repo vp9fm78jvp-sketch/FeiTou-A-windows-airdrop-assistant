@@ -1,6 +1,6 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2.1 · AirDrop para Windows
+# FeiTou 1.2.2 · AirDrop para Windows
 
 Comparte archivos, fotos, vídeos y texto entre un PC y un iPhone. En el teléfono basta con usar **Compartir → AirDrop**. No hace falta escanear códigos QR, abrir una página web ni instalar otra aplicación en el iPhone.
 
@@ -20,7 +20,7 @@ Abre el menú del globo terráqueo en la esquina superior derecha y elige uno de
 
 ## Usar la nueva interfaz si ya tienes FeiTou
 
-Finaliza la sesión y haz clic en **Salir de FeiTou** en la esquina inferior derecha de la ventana anterior. Si solo cierras la ventana, FeiTou sigue en la bandeja del sistema. Abre `FeiTou-1.2.1-Desktop.exe` para usar la interfaz nueva sin reinstalar la aplicación.
+Finaliza la sesión y haz clic en **Salir de FeiTou** en la esquina inferior derecha de la ventana anterior. Si solo cierras la ventana, FeiTou sigue en la bandeja del sistema. Abre `FeiTou-1.2.2-Desktop.exe` para usar la interfaz nueva sin reinstalar la aplicación.
 
 La interfaz utiliza el servicio inalámbrico, el motor de transferencia y el controlador instalados. Las funciones del servicio dependen de su versión. Para actualizarlo, desinstala la versión anterior desde la configuración de Windows y ejecuta el instalador completo. Solo la aplicación instalada ofrece la opción de iniciarse al entrar en Windows.
 
@@ -35,6 +35,8 @@ La interfaz utiliza el servicio inalámbrico, el motor de transferencia y el con
 1. En el iPhone, permite recibir por AirDrop de **Todos durante 10 minutos** y mantén la pantalla encendida. En el PC, pulsa **Activar AirDrop**. Puedes buscar antes de elegir archivos.
 2. En **Enviar al iPhone**, el apartado **Dispositivos de destino** siempre está visible. **Haz clic en el nombre de tu iPhone**, aunque sea el único de la lista. Si no aparece, pulsa **Actualizar**.
 3. Arrastra archivos a FeiTou o pega texto o un enlace. Pulsa **Enviar** y acepta la transferencia en el iPhone. El texto sin formato se envía como archivo de texto UTF-8.
+
+Selecciona varios archivos con **Añadir archivos** o arrástralos juntos o por tandas. La lista muestra el total. Pulsa **×** para quitar un elemento o **Vaciar lista** para quitarlos todos. Los originales se conservan.
 
 FeiTou no admite la autenticación con la cuenta de Apple, el modo «Solo contactos» ni los códigos de AirDrop. Consulta la [guía de Apple](https://support.apple.com/119857) para configurar el teléfono.
 

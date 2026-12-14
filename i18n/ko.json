@@ -15,7 +15,7 @@
   "allow": "수락 및 저장",
   "outgoing": "iPhone으로 보내기",
   "pick": "파일 추가",
-  "placeholder": "파일, 텍스트 또는 URL을 끌어 놓거나 붙여넣으세요",
+  "placeholder": "여러 파일을 끌어 놓거나 텍스트 또는 링크를 붙여넣으세요",
   "clear": "지우기",
   "send": "보내기",
   "cancel": "보내기 취소",
@@ -35,7 +35,7 @@
   "retryAsk": "먼저 iPhone에서 요청을 취소하세요. 채널 6으로 다시 연결할까요? Wi-Fi 연결이 끊길 수 있습니다.",
   "pickTitle": "AirDrop으로 보낼 파일 선택",
   "helpTitle": "FeiTou 도움말",
-  "helpText": "iPhone에서 보내기\nWi-Fi와 Bluetooth를 켜고 개인용 핫스팟을 끄세요. 여기서 AirDrop을 켜고 iPhone에서 공유 → AirDrop → {0} 순으로 탭한 뒤 PC에서 수락하세요.\n\niPhone으로 보내기\niPhone에서 ‘모든 사람에 대해 10분 동안’을 선택하고 화면이 꺼지지 않게 하세요. 파일이나 텍스트를 추가한 뒤 ‘받는 기기’ 목록에서 iPhone을 선택하고 ‘보내기’를 누르세요. 목록에 없으면 ‘다시 검색’을 누르세요. 텍스트는 UTF-8 파일로 전송됩니다. AirDrop 코드는 지원하지 않습니다.\n\n계속 대기 중이면\niPhone에서 취소 → FeiTou에서 ‘다시 검색’(어댑터 유지) → ‘수신 가능’이 되면 PC를 다시 선택하세요. 버튼이 안 눌리거나 영상 준비 중이면 기다리세요. 실패 시 ‘호환 모드로 재시도’(Wi-Fi 끊김 가능). 영상 하나부터 보내세요. 창을 닫아도 트레이에 남습니다. AirDrop을 끄면 Wi-Fi가 복원됩니다.\n\n세션 로그\n{1}",
+  "helpText": "iPhone에서 보내기\nWi-Fi와 Bluetooth를 켜고 개인용 핫스팟을 끄세요. 여기서 AirDrop을 켜고 iPhone에서 공유 → AirDrop → {0} 순으로 탭한 뒤 PC에서 수락하세요.\n\niPhone으로 보내기\niPhone에서 ‘모든 사람에 대해 10분 동안’을 선택하고 화면이 꺼지지 않게 하세요. 여러 파일을 한 번에 선택하거나 여러 번 끌어 놓아 추가할 수 있습니다. 파일이나 텍스트를 추가한 뒤 ‘받는 기기’ 목록에서 iPhone을 선택하고 ‘보내기’를 누르세요. 목록에 없으면 ‘다시 검색’을 누르세요. 텍스트는 UTF-8 파일로 전송됩니다. AirDrop 코드는 지원하지 않습니다.\n\n계속 대기 중이면\niPhone에서 취소 → FeiTou에서 ‘다시 검색’(어댑터 유지) → ‘수신 가능’이 되면 PC를 다시 선택하세요. 버튼이 안 눌리거나 영상 준비 중이면 기다리세요. 실패 시 ‘호환 모드로 재시도’(Wi-Fi 끊김 가능). 영상 하나부터 보내세요. 창을 닫아도 트레이에 남습니다. AirDrop을 끄면 Wi-Fi가 복원됩니다.\n\n세션 로그\n{1}",
   "trayIdle": "FeiTou가 트레이에서 대기 중입니다. Wi-Fi는 계속 사용할 수 있습니다.",
   "trayActive": "AirDrop이 켜져 있습니다. 창을 다시 열거나 종료하려면 트레이 아이콘을 클릭하세요.",
   "loginFail": "로그인 설정을 변경하지 못했습니다",
@@ -182,7 +182,7 @@
   "waitingList": "발견된 기기가 여기에 표시됩니다",
   "nothingYet": "아직 iPhone을 찾지 못했습니다",
   "sendReady": "보낼 준비가 되었습니다",
-  "dropHint": "마우스 버튼을 놓아 파일, 텍스트 또는 URL 추가",
+  "dropHint": "마우스 버튼을 놓아 파일을 한 번에 여러 개 추가하세요",
   "dropUnsupported": "원본에서 읽을 수 있는 파일이나 텍스트를 제공하지 않았습니다.",
   "dropAlternative": "파일을 이 PC에 저장한 뒤 다시 끌어 놓으세요. 텍스트나 URL을 붙여넣을 수도 있습니다.",
   "dropBusy": "전송이 끝난 뒤 다시 끌어 놓으세요.",
@@ -190,5 +190,10 @@
   "dropVirtualFail": "끌어 놓은 첨부 파일을 읽을 수 없습니다.",
   "dropReady": "파일 {0}개 추가됨",
   "dropTextReady": "텍스트 또는 URL 추가됨",
-  "dropLinkReady": "URL을 추가했습니다. 링크로 전송됩니다."
+  "dropLinkReady": "URL을 추가했습니다. 링크로 전송됩니다.",
+  "removeOne": "{0} 목록에서 빼기",
+  "clearFiles": "목록 비우기",
+  "addMore": "파일을 더 끌어 놓아 추가하세요. 경로가 같은 파일은 한 번만 추가됩니다.",
+  "queueCount": "전송 대기 · 파일 {0}개",
+  "duplicateDrop": "이미 목록에 있는 파일입니다"
 }

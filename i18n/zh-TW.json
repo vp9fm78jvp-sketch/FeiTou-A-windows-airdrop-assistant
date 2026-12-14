@@ -15,7 +15,7 @@
   "allow": "接收並儲存",
   "outgoing": "傳送到 iPhone",
   "pick": "加入檔案",
-  "placeholder": "拖入檔案、文字或網址，也可以直接貼上",
+  "placeholder": "一次拖入多個檔案，或貼上文字和網址",
   "clear": "清除",
   "send": "傳送",
   "cancel": "取消傳送",
@@ -35,7 +35,7 @@
   "retryAsk": "請先在 iPhone 上取消傳送。要改用頻道 6 重新連線嗎？Wi-Fi 仍可能中斷。",
   "pickTitle": "選擇要透過 AirDrop 傳送的檔案",
   "helpTitle": "飛投使用說明",
-  "helpText": "從 iPhone 傳送\n開啟 Wi-Fi 和藍牙，關閉「個人熱點」。在這裡開啟 AirDrop，然後在 iPhone 上點一下「分享」→「AirDrop」→「{0}」，再到電腦上確認接收。\n\n傳送到 iPhone\n在 iPhone 上選擇「所有人（10 分鐘）」，並讓螢幕保持亮著。加入檔案或文字，在「接收裝置」清單點選你的 iPhone，再點「傳送」。若找不到手機，請點「重新搜尋」。純文字會以 UTF-8 文字檔傳送。本版不支援 AirDrop 代碼。\n\n一直顯示等待時\n先在 iPhone 取消，再點飛投「重新搜尋」，不會切換網路卡。顯示「可接收」後再選電腦。若按鈕無法點選或影片準備中，請稍候。若仍失敗，請點「以相容模式重試」，切換模式可能中斷 Wi-Fi。多部影片先試傳一部。關閉視窗後飛投會留在系統匣。結束 AirDrop 可恢復 Wi-Fi。\n\n連線記錄\n{1}",
+  "helpText": "從 iPhone 傳送\n開啟 Wi-Fi 和藍牙，關閉「個人熱點」。在這裡開啟 AirDrop，然後在 iPhone 上點一下「分享」→「AirDrop」→「{0}」，再到電腦上確認接收。\n\n傳送到 iPhone\n在 iPhone 上選擇「所有人（10 分鐘）」，並讓螢幕保持亮著。可一次選取多個檔案，也可分次拖入。加入檔案或文字後，在「接收裝置」清單點選你的 iPhone，再點「傳送」。若找不到手機，請點「重新搜尋」。純文字會以 UTF-8 文字檔傳送。本版不支援 AirDrop 代碼。\n\n一直顯示等待時\n先在 iPhone 取消，再點飛投「重新搜尋」，不會切換網路卡。顯示「可接收」後再選電腦。若按鈕無法點選或影片準備中，請稍候。若仍失敗，請點「以相容模式重試」，切換模式可能中斷 Wi-Fi。多部影片先試傳一部。關閉視窗後飛投會留在系統匣。結束 AirDrop 可恢復 Wi-Fi。\n\n連線記錄\n{1}",
   "trayIdle": "飛投已縮小至系統匣。Wi-Fi 可正常使用。",
   "trayActive": "AirDrop 仍在運作。按一下系統匣圖示即可返回或結束。",
   "loginFail": "無法變更登入設定",
@@ -182,7 +182,7 @@
   "waitingList": "找到的裝置會顯示在這裡",
   "nothingYet": "尚未找到 iPhone",
   "sendReady": "可以傳送了",
-  "dropHint": "放開滑鼠，加入檔案、文字或網址",
+  "dropHint": "放開即可加入檔案，可一次拖入多個",
   "dropUnsupported": "來源未提供可讀取的檔案或文字。",
   "dropAlternative": "請先將檔案儲存到這台電腦再拖入，或貼上文字和網址。",
   "dropBusy": "正在傳送，請等傳送結束後再拖入。",
@@ -190,5 +190,10 @@
   "dropVirtualFail": "無法讀取拖入的附件。",
   "dropReady": "已加入 {0} 個檔案",
   "dropTextReady": "已加入文字或網址",
-  "dropLinkReady": "已加入網址，將以連結傳送。"
+  "dropLinkReady": "已加入網址，將以連結傳送。",
+  "removeOne": "移除 {0}",
+  "clearFiles": "清空",
+  "addMore": "繼續拖入即可加入更多檔案，重複的檔案只保留一份。",
+  "queueCount": "待傳送 · {0} 個檔案",
+  "duplicateDrop": "這些檔案已在清單中"
 }

@@ -15,7 +15,7 @@
   "allow": "Accepter et enregistrer",
   "outgoing": "Envoyer à l’iPhone",
   "pick": "Ajouter des fichiers",
-  "placeholder": "Déposez ou collez ici des fichiers, du texte ou une URL",
+  "placeholder": "Déposez plusieurs fichiers ou collez du texte ou des liens",
   "clear": "Effacer",
   "send": "Envoyer",
   "cancel": "Annuler",
@@ -35,7 +35,7 @@
   "retryAsk": "Annulez d’abord la demande sur l’iPhone. Se reconnecter sur le canal 6 ? Le Wi-Fi risque de se couper à nouveau.",
   "pickTitle": "Choisir les fichiers à envoyer par AirDrop",
   "helpTitle": "Aide de FeiTou",
-  "helpText": "Depuis l’iPhone\nActivez le Wi-Fi et le Bluetooth et désactivez le partage de connexion. Activez AirDrop ici, puis touchez Partager → AirDrop → {0} sur l’iPhone. Acceptez la demande sur le PC.\n\nVers l’iPhone\nChoisissez « Tout le monde pendant 10 minutes » et gardez l’écran allumé. Ajoutez des fichiers ou du texte. Sous « Appareils destinataires », cliquez sur votre iPhone, puis sur « Envoyer ». Si votre iPhone ne figure pas dans la liste, cliquez sur « Actualiser ». Le texte est envoyé dans un fichier UTF-8. Les codes AirDrop ne sont pas pris en charge.\n\nBlocage\nAnnulez sur l’iPhone → « Actualiser » dans FeiTou (même carte) → resélectionnez le PC une fois prêt. Bouton grisé ou vidéo en préparation ? Attendez. Sinon, testez « Mode compatible » (coupure Wi-Fi possible). Testez une vidéo. FeiTou reste dans la zone de notification à la fermeture. Pour le Wi-Fi, arrêtez AirDrop.\n\nJournal de session\n{1}",
+  "helpText": "Depuis l’iPhone\nActivez le Wi-Fi et le Bluetooth et désactivez le partage de connexion. Activez AirDrop ici, puis touchez Partager → AirDrop → {0} sur l’iPhone. Acceptez la demande sur le PC.\n\nVers l’iPhone\nChoisissez « Tout le monde pendant 10 minutes » et gardez l’écran allumé. Sélectionnez plusieurs fichiers, ajoutez-en d’autres par glisser-déposer ou saisissez du texte. Sous « Appareils destinataires », cliquez sur votre iPhone, puis sur « Envoyer ». Si votre iPhone ne figure pas dans la liste, cliquez sur « Actualiser ». Le texte est envoyé dans un fichier UTF-8. Les codes AirDrop ne sont pas pris en charge.\n\nBlocage\nAnnulez sur l’iPhone → « Actualiser » dans FeiTou (même carte) → resélectionnez le PC une fois prêt. Bouton grisé ou vidéo en préparation ? Attendez. Sinon, testez « Mode compatible » (coupure Wi-Fi possible). Testez une vidéo. FeiTou reste dans la zone de notification à la fermeture. Pour le Wi-Fi, arrêtez AirDrop.\n\nJournal de session\n{1}",
   "trayIdle": "FeiTou reste dans la zone de notification. Le Wi-Fi reste disponible.",
   "trayActive": "AirDrop reste actif. Cliquez sur l’icône de la zone de notification pour revenir ou arrêter AirDrop.",
   "loginFail": "Impossible de modifier le démarrage automatique",
@@ -182,7 +182,7 @@
   "waitingList": "Les appareils détectés apparaîtront ici",
   "nothingYet": "Aucun iPhone détecté",
   "sendReady": "Prêt à envoyer",
-  "dropHint": "Relâchez pour ajouter des fichiers, du texte ou une URL",
+  "dropHint": "Relâchez pour ajouter un ou plusieurs fichiers",
   "dropUnsupported": "La source n’a fourni aucun fichier ni texte lisible.",
   "dropAlternative": "Enregistrez les fichiers sur ce PC, puis déposez-les ici. Vous pouvez aussi coller du texte ou des URL.",
   "dropBusy": "Attendez la fin du transfert avant de déposer d’autres éléments.",
@@ -190,5 +190,10 @@
   "dropVirtualFail": "Impossible de lire la pièce jointe déposée.",
   "dropReady": "Fichiers ajoutés · {0}",
   "dropTextReady": "Texte ou URL ajouté",
-  "dropLinkReady": "L’URL a été ajoutée et sera envoyée sous forme de lien."
+  "dropLinkReady": "L’URL a été ajoutée et sera envoyée sous forme de lien.",
+  "removeOne": "Retirer {0}",
+  "clearFiles": "Vider la liste",
+  "addMore": "Déposez d’autres fichiers pour les ajouter. Chaque chemin n’apparaît qu’une fois.",
+  "queueCount": "Fichiers à envoyer · {0}",
+  "duplicateDrop": "Ces fichiers figurent déjà dans la liste"
 }

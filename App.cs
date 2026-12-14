@@ -17,7 +17,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 using Map=System.Collections.Generic.Dictionary<string,object>;
-[assembly:AssemblyVersion("1.2.1.0")]
+[assembly:AssemblyVersion("1.2.2.0")]
 [assembly:AssemblyProduct("飞投 · AirDrop for AX203")]
 [assembly:AssemblyTitle("飞投")]
 
@@ -94,7 +94,10 @@ internal sealed partial class Desktop {
         });
         Click("Folder",()=>{Directory.CreateDirectory(folder);Process.Start(new ProcessStartInfo("explorer.exe",Wire.Arg(folder)){UseShellExecute=true});});
         Click("Allow",()=>Respond(true));Click("Deny",()=>Respond(false));
-        Click("Pick",()=>{var dlg=new OpenFileDialog{Multiselect=true,Title=L("pickTitle"),CheckFileExists=true};if(dlg.ShowDialog(w)==true)Choose(dlg.FileNames);});
+        Click("Pick",()=>{var dlg=new OpenFileDialog{Multiselect=true,Title=L("pickTitle"),CheckFileExists=true};if(dlg.ShowDialog(w)==true)TakeFiles(dlg.FileNames);});
+        Ui<ItemsControl>("FileRows").AddHandler(Button.ClickEvent,new RoutedEventHandler((s,e)=>{
+            if(e.OriginalSource is Button button&&button.Tag is string file){e.Handled=true;Guard(()=>RemoveFile(file));}
+        }));
         Click("Clear",()=>{if(Choose(new string[0]))Result(T("tip"),T("network"));});Click("Send",SendNow);
         Click("Copy",()=>{if(!string.IsNullOrEmpty(copyValue)){Clipboard.SetText(copyValue);copyKey="copied";Btn("Copy").Content=L(copyKey);}});
         Click("Quit",Quit);
@@ -132,19 +135,11 @@ internal sealed partial class Desktop {
         if(Busy&&!Confirm(L("quitAsk")))return;
         exiting=true;timer.Stop();CloseTransport();ReleaseStaged();if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;}Application.Current.Shutdown();
     }
-    bool Choose(string[] paths,string staged=null){
-        if(Busy)return false;
-        if(paths.Any(x=>!IsLocalFile(x))) {Result(T("localOnly"),T("noFolders"));return false;}
-        ReleaseStaged();stagedFolder=staged;
-        selected=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        Set("Names",selected.Length==0?(Phrase)"":Phrase.Join(T("files",selected.Length),"  ·  ",Safe(Path.GetFileName(selected[0])),selected.Length>1?" …":""));
-        Ui<TextBlock>("Names").ToolTip=selected.Length==0?null:String.Join("\n",selected.Take(15).Select(p=>Safe(Path.GetFileName(p))));
-        Refresh();return true;
-    }
     void Refresh(){
         Visible("Outgoing",receiving==null);Visible("Selection",selected.Length>0);Visible("Editor",selected.Length==0);
         Visible("Placeholder",selected.Length==0&&Editor.Text.Length==0);
         Btn("Pick").IsEnabled=Btn("Clear").IsEnabled=Editor.IsEnabled=!Busy;
+        Ui<ItemsControl>("FileRows").IsEnabled=!Busy;
         Btn("Rescan").IsEnabled=phase==Phase.Idle||CanRescan;
         bool showPeers=CanList&&peers.Count>0;
         Visible("Devices",showPeers);Visible("DeviceEmpty",!showPeers);
@@ -478,7 +473,7 @@ internal sealed partial class Desktop {
         cycle("editor",()=>check(Editor.Text=="Draft {0} · 测试","lost draft"));
         Editor.Clear();
         Choose(new[]{Assembly.GetExecutingAssembly().Location});
-        cycle("files",()=>check(selected.Length==1 && Ui<TextBlock>("Names").Text.Contains(L("files",1)),"selection"));
+        cycle("files",()=>check(selected.Length==1 && Ui<TextBlock>("Names").Text==L("queueCount",1),"selection"));
         Choose(new string[0]);
         Change(Phase.Checking);
         State(Wire.Parse(@"{""feiTouAX203"":true,""radio"":""off"",""mode"":""off""}"));
@@ -490,7 +485,6 @@ internal sealed partial class Desktop {
         // Exercise the real picker with simulated engine callbacks. A name is
         // presentation only. The opaque key must match the explicitly chosen row.
         Choose(new[]{Assembly.GetExecutingAssembly().Location});
-        Set("Names",Phrase.Join(T("files",1),"  ·  ","Demo.docx"));
         cycle("search",()=>check(Ui<Border>("DeviceEmpty").Visibility==Visibility.Visible&&
             Btn("Rescan").IsEnabled&&!Btn("Send").IsEnabled&&Ui<TextBlock>("Heading").Text==L("discovering"),"search with file"));
         Event(new Map{{"event","peer"},{"id","p0"},{"name","iPhone 15"}});

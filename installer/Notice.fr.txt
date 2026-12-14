@@ -1,4 +1,4 @@
-﻿FeiTou 1.2.1 · Version expérimentale pour Lenovo 83D2 / Intel AX203
+﻿FeiTou 1.2.2 · Version expérimentale pour Lenovo 83D2 / Intel AX203
 
 Utilisez AirDrop sur votre iPhone sans installer d’application ni scanner de code QR. FeiTou est un client tiers pour Windows. Il n’a pas encore été testé sur un iPhone réel. Certains transferts peuvent échouer et certaines versions d’iOS peuvent être incompatibles.
 

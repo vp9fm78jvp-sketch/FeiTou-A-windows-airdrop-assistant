@@ -96,7 +96,9 @@ internal static class VirtualFiles {
             IntPtr length=Marshal.AllocCoTaskMem(4);
             try{
                 var input=(IStream)rcw;
-                try{input.Seek(0,0,IntPtr.Zero);}catch(COMException){} // Some providers only support forward reads.
+                // Sequential streams can report E_NOTIMPL instead of STG_E_INVALIDFUNCTION.
+                try{input.Seek(0,0,IntPtr.Zero);}
+                catch(COMException){}catch(NotSupportedException){}catch(NotImplementedException){}
                 for(;;){
                     Marshal.WriteInt32(length,0);
                     input.Read(buffer,buffer.Length,length);
@@ -120,8 +122,14 @@ internal static class VirtualFiles {
         try{data.GetData(ref format,out medium);}
         catch(COMException){return false;}
         catch(NotSupportedException){return false;}
+        catch(NotImplementedException){return false;}
         catch(ArgumentException){return false;}
-        try{CopyMedium(medium,output,max,size);}
+        try{
+            // An unsupported medium can be returned empty. Try the other
+            // storage type at this same index, never an unindexed body.
+            if(medium.tymed==TYMED.TYMED_NULL||medium.unionmember==IntPtr.Zero)return false;
+            CopyMedium(medium,output,max,size);
+        }
         finally{ReleaseStgMedium(ref medium);}
         return true;
     }
@@ -196,6 +204,70 @@ internal static class VirtualFiles {
         }
     }
 
+    // Self-test source. Wrap a real OLE IDataObject in WPF, exactly as on
+    // drop, to exercise both indexed media rather than a list of local paths.
+    sealed class BatchSource:OleData {
+        internal const int Count=12;
+        internal readonly byte[][] Bytes=new byte[Count][];
+        internal readonly string[] Names=new string[Count];
+        readonly byte[] descriptor=new byte[4+Count*592];
+        readonly short groupFormat=unchecked((short)System.Windows.DataFormats.GetDataFormat(Wide).Id);
+        readonly short contentFormat=unchecked((short)System.Windows.DataFormats.GetDataFormat(Body).Id);
+        internal bool TruncateLast;
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags,UIntPtr size);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalFree(IntPtr block);
+        [DllImport("ole32.dll")] static extern int CreateStreamOnHGlobal(IntPtr handle,bool free,out IStream stream);
+        internal BatchSource(){
+            descriptor[0]=Count;
+            for(int i=0;i<Count;i++){
+                int at=4+i*592;
+                var payload=Bytes[i]=new byte[Chunk+17+i];
+                for(int j=0;j<payload.Length;j++)payload[j]=(byte)((i+1)*17+j);
+                Names[i]="附件 "+(i+1).ToString("D2")+".bin";
+                descriptor[at]=0x40;
+                BitConverter.GetBytes(payload.Length).CopyTo(descriptor,at+68);
+                Encoding.Unicode.GetBytes(Names[i]).CopyTo(descriptor,at+NameOffset);
+            }
+        }
+        public int QueryGetData(ref FORMATETC f){
+            if(f.cfFormat==groupFormat&&f.lindex==-1)return 0;
+            return f.cfFormat==contentFormat&&f.lindex>=0&&f.lindex<Count?0:unchecked((int)0x80040064);
+        }
+        public void GetData(ref FORMATETC f,out STGMEDIUM medium){
+            Marshal.ThrowExceptionForHR(QueryGetData(ref f));
+            int i=f.lindex;
+            byte[] bytes=i==-1?descriptor:Bytes[i];
+            bool useStream=i>=0&&i%2==1;
+            if(f.tymed!=(useStream?TYMED.TYMED_ISTREAM:TYMED.TYMED_HGLOBAL))
+                throw new COMException("Wrong medium",unchecked((int)0x80040069));
+            medium=new STGMEDIUM{tymed=f.tymed};
+            if(useStream){
+                IStream stream;
+                Marshal.ThrowExceptionForHR(CreateStreamOnHGlobal(IntPtr.Zero,true,out stream));
+                try{
+                    int length=bytes.Length-(TruncateLast&&i==Count-1?1:0);
+                    stream.Write(bytes,length,IntPtr.Zero);
+                    medium.unionmember=Marshal.GetComInterfaceForObject(stream,typeof(IStream));
+                }finally{Marshal.ReleaseComObject(stream);}
+            }else{
+                IntPtr handle=GlobalAlloc(0x42,(UIntPtr)bytes.Length);
+                if(handle==IntPtr.Zero)throw Invalid();
+                try{
+                    IntPtr p=GlobalLock(handle);
+                    if(p==IntPtr.Zero)throw Invalid();
+                    try{Marshal.Copy(bytes,0,p,bytes.Length);}finally{GlobalUnlock(handle);}
+                    medium.unionmember=handle;
+                }catch{GlobalFree(handle);throw;}
+            }
+        }
+        public void GetDataHere(ref FORMATETC f,ref STGMEDIUM m)=>throw new NotSupportedException();
+        public int GetCanonicalFormatEtc(ref FORMATETC f,out FORMATETC x)=>throw new NotSupportedException();
+        public void SetData(ref FORMATETC f,ref STGMEDIUM m,bool release)=>throw new NotSupportedException();
+        public IEnumFORMATETC EnumFormatEtc(DATADIR d)=>throw new NotSupportedException();
+        public int DAdvise(ref FORMATETC f,ADVF a,IAdviseSink s,out int c)=>throw new NotSupportedException();
+        public void DUnadvise(int c)=>throw new NotSupportedException();
+        public int EnumDAdvise(out IEnumSTATDATA d)=>throw new NotSupportedException();
+    }
     internal static void Test(string scratch){
         string dir=Path.Combine(scratch,"virtual-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -228,6 +300,20 @@ internal static class VirtualFiles {
             bool unindexed=false;
             try{CopyTo(data,dir);}catch(IOException){unindexed=true;}
             if(!unindexed||Directory.GetFileSystemEntries(dir).Length!=0)throw Invalid();
+            var batch=new BatchSource();
+            var wrapped=new System.Windows.DataObject(batch);
+            string[] imported=CopyTo(wrapped,dir);
+            try{
+                if(imported.Length!=BatchSource.Count)throw Invalid();
+                for(int i=0;i<imported.Length;i++){
+                    if(Path.GetFileName(imported[i])!=batch.Names[i]||
+                       !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(imported[i]),batch.Bytes[i]))throw Invalid();
+                }
+            }finally{foreach(string file in imported)File.Delete(file);}
+            batch.TruncateLast=true;
+            bool failedLast=false;
+            try{CopyTo(wrapped,dir);}catch(IOException){failedLast=true;}
+            if(!failedLast||Directory.GetFileSystemEntries(dir).Length!=0)throw Invalid();
         }finally{Directory.Delete(dir,false);}
     }
 }

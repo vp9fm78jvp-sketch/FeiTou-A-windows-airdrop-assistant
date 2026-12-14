@@ -11,7 +11,7 @@ using System.Windows.Media.Imaging;
 using static Language;
 
 internal sealed partial class Desktop {
-    string stagedFolder,dragCaption;
+    string dragCaption;
     string DropParent=>testing?testDropRoot:Path.Combine(data,"drop-staging");
     string testDropRoot;
     static readonly string[] LocalFormats={DataFormats.FileDrop,"FileNameW","FileName"};
@@ -89,14 +89,18 @@ internal sealed partial class Desktop {
         Encoding enc=wide?Encoding.Unicode:format.StartsWith("text/")?Encoding.UTF8:Encoding.Default;
         return enc.GetString(bytes).TrimStart('\uFEFF').TrimEnd('\0');
     }
-    static string[] ReadFiles(IDataObject source){
-        foreach(string fmt in LocalFormats){
+    static string[] ReadFiles(IDataObject source,params string[] formats){
+        foreach(string fmt in formats){
             if(!Offers(source,fmt))continue;
             object raw=source.GetData(fmt,false);
-            if(raw is string[] files&&files.Length>0)return files;
+            if(raw is IEnumerable<string> files){
+                var all=files.ToArray();
+                if(all.Length!=0)return all;
+            }
             if(raw is System.Collections.Specialized.StringCollection group&&group.Count>0)return group.Cast<string>().ToArray();
             string path=DropString(raw,fmt);
-            if(!String.IsNullOrWhiteSpace(path))return new[]{path.Trim().Trim('"')};
+            if(!String.IsNullOrWhiteSpace(path))return path.Split(new[]{'\0','\r','\n'},StringSplitOptions.RemoveEmptyEntries)
+                    .Select(p=>p.Trim().Trim('"')).ToArray();
         }
         return null;
     }
@@ -104,8 +108,10 @@ internal sealed partial class Desktop {
         return Uri.TryCreate(value,UriKind.Absolute,out Uri uri)&&(uri.Scheme=="https"||uri.Scheme=="http")&&!value.Any(Char.IsWhiteSpace);
     }
     bool TakeFiles(string[] files,string staging=null){
+        int before=selected.Length;
         if(files.Length==0||!Choose(files,staging))return false;
-        Result(T("dropReady",selected.Length),HasRecipient?T("sendHow"):T(phase==Phase.Idle?"network":"phoneSetup"));
+        int added=selected.Length-before;
+        Result(added>0?T("dropReady",added):T("duplicateDrop"),T("addMore"));
         return true;
     }
     bool TakeText(string value){
@@ -118,8 +124,23 @@ internal sealed partial class Desktop {
     }
     bool ImportDrop(IDataObject source){
         if(Busy)return false;
-        string[] files=ReadFiles(source);
+        // Prefer complete offers to legacy FileNameW/FileName, which can
+        // contain only the first member of a multi-file drag.
+        string[] files=ReadFiles(source,DataFormats.FileDrop);
+        if(files!=null&&files.Length>1)return TakeFiles(files);
+        if(Offers(source,"text/uri-list")){
+            var list=DropString(source.GetData("text/uri-list",false),"text/uri-list");
+            var paths=(list??"").Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries)
+                .Select(x=>x.Trim()).Where(x=>x.Length!=0&&!x.StartsWith("#")).ToArray();
+            if(paths.Length>1&&paths.All(x=>Uri.TryCreate(x,UriKind.Absolute,out Uri u)&&u.IsFile&&!u.IsUnc))
+                return TakeFiles(paths.Select(x=>new Uri(x).LocalPath).ToArray());
+        }
         if(files!=null)return TakeFiles(files);
+        bool attachment=VirtualFiles.LooksLike(source);
+        if(!attachment){
+            files=ReadFiles(source,"FileNameW","FileName");
+            if(files!=null)return TakeFiles(files);
+        }
         // A browser can also advertise a virtual .url shortcut. Prefer its
         // explicit web URL. Reading a link never fetches the resource.
         foreach(string fmt in LinkFormats){
@@ -134,7 +155,6 @@ internal sealed partial class Desktop {
             if(links.All(x=>Uri.TryCreate(x,UriKind.Absolute,out Uri u)&&u.IsFile&&!u.IsUnc))
                 return TakeFiles(links.Select(x=>new Uri(x).LocalPath).ToArray());
         }
-        bool attachment=VirtualFiles.LooksLike(source);
         if(attachment||Offers(source,DataFormats.Bitmap)){
             string dir=Path.Combine(DropParent,Guid.NewGuid().ToString("N"));
             string[] copies=null;
@@ -153,7 +173,7 @@ internal sealed partial class Desktop {
                 }
                 if(TakeFiles(copies,dir))return true;
             }catch(Exception){Result(T("dropVirtualFail"),T("dropAlternative"));}
-            finally{if(stagedFolder!=dir)RemoveStaged(dir,copies);}
+            finally{if(!queue.Any(item=>item.Stage==dir))RemoveStaged(dir,copies);}
             return false;
         }
         foreach(string fmt in TextFormats){
@@ -162,11 +182,6 @@ internal sealed partial class Desktop {
             if(!String.IsNullOrWhiteSpace(text))return TakeText(text);
         }
         Result(T("dropUnsupported"),T("dropAlternative"));return false;
-    }
-    void ReleaseStaged(){
-        if(stagedFolder==null)return;
-        string folderToRelease=stagedFolder;stagedFolder=null;
-        RemoveStaged(folderToRelease,selected);
     }
     void RemoveStaged(string directory,string[] files){
         // Delete only the exact virtual copies we created. Never recurse into
@@ -177,8 +192,17 @@ internal sealed partial class Desktop {
             if(files!=null)foreach(string file in files){
                 if(Path.GetDirectoryName(file)==directory)File.Delete(file);
             }
-            Directory.Delete(directory,false);
+            if(!Directory.EnumerateFileSystemEntries(directory).Any())Directory.Delete(directory,false);
         }catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+    DragDropEffects RouteTestDrop(UIElement target,IDataObject obj,RoutedEvent evt,DragDropEffects allowed){
+        if(!testing||!target.AllowDrop)throw new InvalidOperationException("target does not accept drops");
+        var ctor=typeof(DragEventArgs).GetConstructor(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public,null,
+            new[]{typeof(IDataObject),typeof(DragDropKeyStates),typeof(DragDropEffects),typeof(DependencyObject),typeof(Point)},null);
+        var args=(DragEventArgs)ctor.Invoke(new object[]{obj,DragDropKeyStates.LeftMouseButton,allowed,target,new Point(4,4)});
+        args.RoutedEvent=evt;target.RaiseEvent(args);
+        if(!args.Handled)throw new InvalidOperationException("unhandled file drop");
+        return args.Effects;
     }
     void TestDrop(string path,Action<bool,string> check){
         if(!testing)throw new InvalidOperationException();
@@ -186,15 +210,7 @@ internal sealed partial class Desktop {
         // hit target. No OS clipboard, user's files, UI automation or live radio.
         testDropRoot=Path.Combine(path,"drops-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(testDropRoot);
-        var ctor=typeof(DragEventArgs).GetConstructor(BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public,null,
-            new[]{typeof(IDataObject),typeof(DragDropKeyStates),typeof(DragDropEffects),typeof(DependencyObject),typeof(Point)},null);
-        Func<UIElement,IDataObject,RoutedEvent,DragDropEffects,DragDropEffects> route=(target,obj,evt,allowed)=>{
-            check(target.AllowDrop,"target does not accept drops");
-            var args=(DragEventArgs)ctor.Invoke(new object[]{obj,DragDropKeyStates.LeftMouseButton,allowed,target,new Point(4,4)});
-            args.RoutedEvent=evt;target.RaiseEvent(args);
-            check(args.Handled,"unhandled file drop");
-            return args.Effects;
-        };
+        Func<UIElement,IDataObject,RoutedEvent,DragDropEffects,DragDropEffects> route=RouteTestDrop;
         string file1=Path.Combine(testDropRoot,"测试文档.docx"),file2=Path.Combine(testDropRoot,"example 2.txt");
         File.WriteAllText(file1,"test");File.WriteAllText(file2,"two");
         try{
@@ -206,7 +222,8 @@ internal sealed partial class Desktop {
             Snapshot(Path.Combine(path,"drag.png"));
             check(route(Editor,obj,DragDrop.PreviewDropEvent,copy)==copy&&selected.SequenceEqual(new[]{file1,file2})&&dragCaption==null,"Explorer files");
             var single=new DataObject();single.SetData("FileNameW",new[]{file2},false);
-            check(route(Ui<TextBlock>("Names"),single,DragDrop.PreviewDropEvent,copy)==copy&&selected.SequenceEqual(new[]{file2}),"drop over file name");
+            check(route(Ui<TextBlock>("Names"),single,DragDrop.PreviewDropEvent,copy)==copy&&selected.SequenceEqual(new[]{file1,file2}),"duplicate changed selection");
+            RemoveFile(file1);
             check(route(Ui<Border>("Outgoing"),obj,DragDrop.PreviewDropEvent,DragDropEffects.Move)==DragDropEffects.None&&selected.Length==1,"must never signal Move");
             var bad=new DataObject();bad.SetData(DataFormats.FileDrop,new[]{testDropRoot},false);
             check(route(Ui<Border>("Outgoing"),bad,DragDrop.PreviewDropEvent,copy)==DragDropEffects.None&&selected.Length==1,"invalid file replaced selection");
@@ -224,15 +241,18 @@ internal sealed partial class Desktop {
             Encoding.Unicode.GetBytes("Sample.txt").CopyTo(group,76);
             attachment.SetData("FileGroupDescriptorW",new MemoryStream(group),false);
             attachment.SetData("FileContents",new MemoryStream(new byte[]{4,2,1}),false);
-            check(route(Ui<Border>("Outgoing"),attachment,DragDrop.PreviewDropEvent,copy)==copy&&selected.Length==1&&stagedFolder!=null,"virtual attachment");
-            string tmp=selected[0];check(File.ReadAllBytes(tmp).SequenceEqual(new byte[]{4,2,1}),"virtual payload");
+            check(route(Ui<Border>("Outgoing"),attachment,DragDrop.PreviewDropEvent,copy)==copy&&selected.Length==2&&queue[1].Stage!=null,"virtual attachment");
+            string tmp=selected[1];check(File.ReadAllBytes(tmp).SequenceEqual(new byte[]{4,2,1}),"virtual payload");
             var image=new DataObject();
             image.SetImage(BitmapSource.Create(2,2,96,96,System.Windows.Media.PixelFormats.Bgra32,null,new byte[16],8));
-            check(route(Ui<Border>("Outgoing"),image,DragDrop.PreviewDropEvent,copy)==copy&&selected.Length==1&&
-                  File.ReadAllBytes(selected[0]).Take(4).SequenceEqual(new byte[]{137,80,78,71})&&!File.Exists(tmp),"image-only drop");
-            tmp=selected[0];
+            check(route(Ui<Border>("Outgoing"),image,DragDrop.PreviewDropEvent,copy)==copy&&selected.Length==3&&
+                  File.ReadAllBytes(selected[2]).Take(4).SequenceEqual(new byte[]{137,80,78,71})&&File.Exists(tmp),"image and attachment coexist");
+            RemoveFile(tmp);
+            check(!File.Exists(tmp)&&selected.Length==2&&File.Exists(selected[1]),"staged removal isolated");
+            tmp=selected[1];
             Choose(new string[0]);
-            check(!File.Exists(tmp)&&File.Exists(file1)&&File.Exists(file2)&&stagedFolder==null,"staging cleanup");
+            check(!File.Exists(tmp)&&File.Exists(file1)&&File.Exists(file2)&&queue.Count==0,"staging cleanup");
+            TestManyFiles(path,check);
             Editor.Clear();Result(T("tip"),T("network"));
             File.WriteAllText(Path.Combine(path,"drop-ok.txt"),"PASS WPF drag enter, over, drop, Editor, selected file, blank area, FileDrop, FileNameW, text, URI, virtual attachment, bitmap, busy lock, reject Move, cleanup");
         }finally{

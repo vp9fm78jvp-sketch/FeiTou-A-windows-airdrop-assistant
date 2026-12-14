@@ -124,13 +124,32 @@
      <TextBlock Name="OutgoingTitle" FontWeight="Bold" FontSize="17" VerticalAlignment="Center"/>
     </DockPanel>
     <Grid Name="DropZone" AllowDrop="True" Background="Transparent" Margin="0,10,0,10">
-     <Border CornerRadius="10" Background="#F3F6FA" Padding="10" Height="65" AllowDrop="True">
+     <Border CornerRadius="10" Background="#F3F6FA" Padding="10,6" MinHeight="65" AllowDrop="True">
       <Grid><TextBlock Name="Placeholder" Foreground="#65738B" IsHitTestVisible="False" VerticalAlignment="Center"/>
-      <TextBox Name="Editor" Background="Transparent" BorderThickness="0" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto" MaxLength="200000" AllowDrop="True"/>
-      <DockPanel Name="Selection" Visibility="Collapsed" Background="#F3F6FA" AllowDrop="True">
-       <Button Name="Clear" DockPanel.Dock="Right" Background="Transparent" Padding="9,6"/>
-       <TextBlock Name="Names" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" MaxHeight="45"/>
-      </DockPanel></Grid>
+      <TextBox Name="Editor" Background="Transparent" BorderThickness="0" Height="53" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Center" VerticalScrollBarVisibility="Auto" MaxLength="200000" AllowDrop="True"/>
+      <StackPanel Name="Selection" Visibility="Collapsed" Background="#F3F6FA" AllowDrop="True">
+       <DockPanel Margin="1,0,0,3">
+        <Button Name="Clear" DockPanel.Dock="Right" Background="Transparent" FontSize="13" Padding="8,4"/>
+        <TextBlock Name="Names" VerticalAlignment="Center" Foreground="#17499F" FontWeight="SemiBold" FontSize="13"/>
+       </DockPanel>
+       <ScrollViewer Name="QueueScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="108" AllowDrop="True" Background="Transparent">
+        <ItemsControl Name="FileRows" AllowDrop="True">
+         <ItemsControl.ItemTemplate>
+          <DataTemplate>
+           <Border Background="White" CornerRadius="6" Padding="7,1,2,1" Margin="0,1" Height="34" AllowDrop="True">
+            <DockPanel>
+             <Button DockPanel.Dock="Right" Content="×" Background="Transparent" Foreground="#526789" FontSize="17" Padding="8,2" 
+                 Tag="{Binding Source}" ToolTip="{Binding RemoveLabel}" AutomationProperties.Name="{Binding RemoveLabel}"/>
+             <TextBlock DockPanel.Dock="Right" Text="{Binding Bytes}" VerticalAlignment="Center" Foreground="#607494" Margin="8,0,3,0" FontSize="12" TextWrapping="NoWrap"/>
+             <TextBlock Width="28" Text="{Binding Number}" Foreground="#627C9E" FontSize="12" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+             <TextBlock Text="{Binding Display}" ToolTip="{Binding Source}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" FontSize="13" VerticalAlignment="Center"/>
+            </DockPanel>
+           </Border>
+          </DataTemplate>
+         </ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </ScrollViewer>
+      </StackPanel></Grid>
      </Border>
      <Border Name="DropBanner" IsHitTestVisible="False" CornerRadius="10" BorderBrush="#306AC8" BorderThickness="1.5" Background="#E7F1FF" Padding="12,7" Visibility="Collapsed">
       <DockPanel VerticalAlignment="Center">

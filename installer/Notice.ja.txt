@@ -1,4 +1,4 @@
-﻿FeiTou 1.2.1 · Lenovo 83D2 / Intel AX203 向け試験版
+﻿FeiTou 1.2.2 · Lenovo 83D2 / Intel AX203 向け試験版
 
 iPhone 標準の AirDrop を使います。アプリの追加や QR コードの読み取りは不要です。Windows 版はサードパーティ製で、iPhone 実機での検証はまだ行っていません。iOS のバージョンや転送内容によっては動作しない場合があります。
 

@@ -15,7 +15,7 @@
   "allow": "Accept and save",
   "outgoing": "Send to iPhone",
   "pick": "Add files",
-  "placeholder": "Drag files, text or a URL here, or paste directly",
+  "placeholder": "Drop multiple files here, or paste text or links",
   "clear": "Clear",
   "send": "Send",
   "cancel": "Cancel",
@@ -35,7 +35,7 @@
   "retryAsk": "Cancel the request on your iPhone first. Reconnect on channel 6? Wi-Fi may still be interrupted.",
   "pickTitle": "Choose files for AirDrop",
   "helpTitle": "FeiTou help",
-  "helpText": "From iPhone\nTurn on Wi-Fi and Bluetooth and turn off Personal Hotspot. Start AirDrop here, then tap Share → AirDrop → {0} on your iPhone. Accept the request on your PC.\n\nTo iPhone\nSelect “Everyone for 10 Minutes” and keep your iPhone awake. Add files or text. Click your iPhone under Receiving devices, then click Send. If your phone isn’t listed, click Refresh. Plain text is sent as a UTF-8 file. AirDrop codes are not supported.\n\nIf stuck\nCancel on iPhone → Refresh in FeiTou (same adapter) → reselect PC when ready. Wait if dimmed or preparing video. Then try Compatibility mode (Wi-Fi may drop). Test one video. Closing hides it in the tray. Stop AirDrop to restore Wi-Fi.\n\nSession log\n{1}",
+  "helpText": "From iPhone\nTurn on Wi-Fi and Bluetooth and turn off Personal Hotspot. Start AirDrop here, then tap Share → AirDrop → {0} on your iPhone. Accept the request on your PC.\n\nTo iPhone\nSelect “Everyone for 10 Minutes” and keep your iPhone awake. Select multiple files, drop more files in batches, or enter text. Click your iPhone under Receiving devices, then click Send. If your phone isn’t listed, click Refresh. Plain text is sent as a UTF-8 file. AirDrop codes are not supported.\n\nIf stuck\nCancel on iPhone → Refresh in FeiTou (same adapter) → reselect PC when ready. Wait if dimmed or preparing video. Then try Compatibility mode (Wi-Fi may drop). Test one video. Closing hides it in the tray. Stop AirDrop to restore Wi-Fi.\n\nSession log\n{1}",
   "trayIdle": "FeiTou is in the tray. Wi-Fi is still available.",
   "trayActive": "AirDrop is still active. Click the tray icon to return or stop.",
   "loginFail": "Could not change sign-in settings",
@@ -182,7 +182,7 @@
   "waitingList": "Nearby devices will appear here",
   "nothingYet": "No iPhone found yet",
   "sendReady": "Ready to send",
-  "dropHint": "Release to add files, text or a URL",
+  "dropHint": "Release to add one or more files",
   "dropUnsupported": "The source provided no readable files or text.",
   "dropAlternative": "Save the files to this PC first, then drag them here. You can also paste text or URLs.",
   "dropBusy": "Wait for the transfer to finish before dropping more items.",
@@ -190,5 +190,10 @@
   "dropVirtualFail": "Couldn’t read the attachment you dropped.",
   "dropReady": "Files added · {0}",
   "dropTextReady": "Text or URL added",
-  "dropLinkReady": "URL added. It will be sent as a link."
+  "dropLinkReady": "URL added. It will be sent as a link.",
+  "removeOne": "Remove {0}",
+  "clearFiles": "Clear all",
+  "addMore": "Drop more files to add them. Each file path is listed once.",
+  "queueCount": "Files to send · {0}",
+  "duplicateDrop": "These files are already on the list"
 }

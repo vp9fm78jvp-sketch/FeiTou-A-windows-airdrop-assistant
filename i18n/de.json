@@ -15,7 +15,7 @@
   "allow": "Annehmen und speichern",
   "outgoing": "An iPhone senden",
   "pick": "Dateien hinzufügen",
-  "placeholder": "Dateien, Text oder URL hier ablegen oder direkt einfügen",
+  "placeholder": "Mehrere Dateien ablegen oder Text oder Links einfügen",
   "clear": "Leeren",
   "send": "Senden",
   "cancel": "Abbrechen",
@@ -35,7 +35,7 @@
   "retryAsk": "Brich die Anfrage zuerst auf dem iPhone ab. Auf Kanal 6 neu verbinden? Dabei kann die WLAN-Verbindung erneut abbrechen.",
   "pickTitle": "Dateien für AirDrop auswählen",
   "helpTitle": "FeiTou-Hilfe",
-  "helpText": "Vom iPhone\nAktiviere WLAN und Bluetooth und deaktiviere den persönlichen Hotspot. Starte hier AirDrop. Tippe auf dem iPhone auf „Teilen“ → „AirDrop“ → „{0}“. Nimm die Anfrage am PC an.\n\nAn das iPhone\nWähle „Für 10 Minuten für alle“ und lass das Display eingeschaltet. Füge Dateien oder Text hinzu. Klicke unter „Empfangsgeräte“ auf dein iPhone und dann auf „Senden“. Fehlt dein iPhone, klicke auf „Aktualisieren“. Text wird als UTF-8-Datei gesendet. AirDrop-Codes werden nicht unterstützt.\n\nBei langer Wartezeit\nAm iPhone abbrechen → in FeiTou „Aktualisieren“ (gleicher Adapter) → bei „Empfangsbereit“ PC neu wählen. Bei inaktiver Schaltfläche oder Videovorbereitung warten. Sonst „Kompatibilitätsmodus“ testen (WLAN kann ausfallen). Erst ein Video testen. FeiTou bleibt beim Schließen im Infobereich. Für WLAN AirDrop beenden.\n\nSitzungsprotokoll\n{1}",
+  "helpText": "Vom iPhone\nAktiviere WLAN und Bluetooth und deaktiviere den persönlichen Hotspot. Starte hier AirDrop. Tippe auf dem iPhone auf „Teilen“ → „AirDrop“ → „{0}“. Nimm die Anfrage am PC an.\n\nAn das iPhone\nWähle „Für 10 Minuten für alle“ und lass das Display eingeschaltet. Wähle mehrere Dateien aus, ziehe nach und nach weitere hierher oder gib Text ein. Klicke unter „Empfangsgeräte“ auf dein iPhone und dann auf „Senden“. Fehlt dein iPhone, klicke auf „Aktualisieren“. Text wird als UTF-8-Datei gesendet. AirDrop-Codes werden nicht unterstützt.\n\nBei langer Wartezeit\nAm iPhone abbrechen → in FeiTou „Aktualisieren“ (gleicher Adapter) → bei „Empfangsbereit“ PC neu wählen. Bei inaktiver Schaltfläche oder Videovorbereitung warten. Sonst „Kompatibilitätsmodus“ testen (WLAN kann ausfallen). Erst ein Video testen. FeiTou bleibt beim Schließen im Infobereich. Für WLAN AirDrop beenden.\n\nSitzungsprotokoll\n{1}",
   "trayIdle": "FeiTou bleibt im Infobereich. WLAN ist weiterhin verfügbar.",
   "trayActive": "AirDrop ist noch aktiv. Klicke auf das Symbol im Infobereich, um zurückzukehren oder AirDrop zu beenden.",
   "loginFail": "Autostart konnte nicht geändert werden",
@@ -182,7 +182,7 @@
   "waitingList": "Gefundene Geräte erscheinen hier",
   "nothingYet": "Noch kein iPhone gefunden",
   "sendReady": "Sendebereit",
-  "dropHint": "Loslassen, um Dateien, Text oder eine URL hinzuzufügen",
+  "dropHint": "Loslassen, um eine oder mehrere Dateien hinzuzufügen",
   "dropUnsupported": "Die Quelle hat keine lesbaren Dateien oder Texte bereitgestellt.",
   "dropAlternative": "Speichere die Dateien zuerst auf diesem PC und ziehe sie dann hierher. Du kannst auch Text oder URLs einfügen.",
   "dropBusy": "Warte, bis die Übertragung beendet ist, bevor du weitere Elemente ablegst.",
@@ -190,5 +190,10 @@
   "dropVirtualFail": "Der abgelegte Anhang konnte nicht gelesen werden.",
   "dropReady": "Hinzugefügte Dateien · {0}",
   "dropTextReady": "Text oder URL hinzugefügt",
-  "dropLinkReady": "URL hinzugefügt. Sie wird als Link gesendet."
+  "dropLinkReady": "URL hinzugefügt. Sie wird als Link gesendet.",
+  "removeOne": "{0} entfernen",
+  "clearFiles": "Liste leeren",
+  "addMore": "Ziehe weitere Dateien hierher. Jeder Dateipfad erscheint nur einmal.",
+  "queueCount": "Dateien zum Senden · {0}",
+  "duplicateDrop": "Diese Dateien stehen bereits in der Liste"
 }

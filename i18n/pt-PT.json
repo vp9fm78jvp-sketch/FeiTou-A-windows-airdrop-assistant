@@ -15,7 +15,7 @@
   "allow": "Aceitar e guardar",
   "outgoing": "Enviar para o iPhone",
   "pick": "Adicionar ficheiros",
-  "placeholder": "Arraste ou cole aqui ficheiros, texto ou um URL",
+  "placeholder": "Arraste vários ficheiros ou cole texto ou ligações",
   "clear": "Limpar",
   "send": "Enviar",
   "cancel": "Cancelar",
@@ -35,7 +35,7 @@
   "retryAsk": "Cancele primeiro o pedido no iPhone. Voltar a ligar no canal 6? A ligação Wi-Fi pode voltar a ser interrompida.",
   "pickTitle": "Selecione os ficheiros para o AirDrop",
   "helpTitle": "Ajuda do FeiTou",
-  "helpText": "A partir do iPhone\nAtive o Wi-Fi e o Bluetooth e desative o hotspot pessoal. Ative o AirDrop aqui e toque em Partilhar → AirDrop → {0} no iPhone. Aceite o pedido no PC.\n\nPara o iPhone\nSelecione «Todas as pessoas durante 10 minutos» e mantenha o ecrã ligado. Adicione ficheiros ou texto. Em «Dispositivos de destino», clique no iPhone e depois em «Enviar». Se o iPhone não aparecer na lista, clique em «Atualizar». O texto segue num ficheiro UTF-8. Não são suportados códigos do AirDrop.\n\nEspera\nCancele no iPhone → «Atualizar» no FeiTou (mesmo adaptador) → PC pronto? Volte a escolhê-lo. Botão inativo ou vídeo em preparação? Aguarde. Se falhar, use «Modo compatível» (pode perder o Wi-Fi). Teste um vídeo. Ao fechar, fica na área de notificação. Pare o AirDrop para repor o Wi-Fi.\n\nRegisto da sessão\n{1}",
+  "helpText": "A partir do iPhone\nAtive o Wi-Fi e o Bluetooth e desative o hotspot pessoal. Ative o AirDrop aqui e toque em Partilhar → AirDrop → {0} no iPhone. Aceite o pedido no PC.\n\nPara o iPhone\nSelecione «Todas as pessoas durante 10 minutos» e mantenha o ecrã ligado. Selecione vários ficheiros, arraste mais ficheiros por etapas ou introduza texto. Em «Dispositivos de destino», clique no iPhone e depois em «Enviar». Se o iPhone não aparecer na lista, clique em «Atualizar». O texto segue num ficheiro UTF-8. Não são suportados códigos do AirDrop.\n\nEspera\nCancele no iPhone → «Atualizar» no FeiTou (mesmo adaptador) → PC pronto? Volte a escolhê-lo. Botão inativo ou vídeo em preparação? Aguarde. Se falhar, use «Modo compatível» (pode perder o Wi-Fi). Teste um vídeo. Ao fechar, fica na área de notificação. Pare o AirDrop para repor o Wi-Fi.\n\nRegisto da sessão\n{1}",
   "trayIdle": "O FeiTou está na área de notificação. O Wi-Fi continua disponível.",
   "trayActive": "O AirDrop continua ativo. Clique no ícone da área de notificação para voltar ou parar.",
   "loginFail": "Não foi possível alterar o arranque automático",
@@ -182,7 +182,7 @@
   "waitingList": "Os dispositivos encontrados aparecem aqui",
   "nothingYet": "Ainda não foi encontrado nenhum iPhone",
   "sendReady": "Pronto para enviar",
-  "dropHint": "Largue para adicionar ficheiros, texto ou um URL",
+  "dropHint": "Largue para adicionar um ou mais ficheiros",
   "dropUnsupported": "A origem não forneceu ficheiros nem texto legíveis.",
   "dropAlternative": "Guarde os ficheiros neste PC e volte a arrastá-los para aqui. Também pode colar texto ou endereços web.",
   "dropBusy": "Aguarde o fim da transferência antes de largar mais itens.",
@@ -190,5 +190,10 @@
   "dropVirtualFail": "Não foi possível ler o anexo que arrastou.",
   "dropReady": "Ficheiros adicionados · {0}",
   "dropTextReady": "Texto ou URL adicionado",
-  "dropLinkReady": "URL adicionado. Será enviado como ligação."
+  "dropLinkReady": "URL adicionado. Será enviado como ligação.",
+  "removeOne": "Remover {0}",
+  "clearFiles": "Limpar lista",
+  "addMore": "Arraste mais ficheiros para os adicionar. Cada caminho só aparece uma vez.",
+  "queueCount": "Ficheiros a enviar · {0}",
+  "duplicateDrop": "Estes ficheiros já estão na lista"
 }

@@ -1,6 +1,6 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2.1 · AirDrop für Windows
+# FeiTou 1.2.2 · AirDrop für Windows
 
 Übertragen Sie Dateien, Fotos, Videos und Text zwischen PC und iPhone. Auf dem iPhone genügt **Teilen → AirDrop**. Sie brauchen weder einen QR-Code noch eine Webseite oder eine zusätzliche App.
 
@@ -20,7 +20,7 @@
 
 ## Neue Oberfläche bei bestehender Installation
 
-Beenden Sie die Übertragung und klicken Sie unten rechts im bisherigen Fenster auf **FeiTou beenden**. Beim Schließen des Fensters bleibt FeiTou im Infobereich aktiv. Öffnen Sie `FeiTou-1.2.1-Desktop.exe`, um die neue Oberfläche ohne Neuinstallation zu verwenden.
+Beenden Sie die Übertragung und klicken Sie unten rechts im bisherigen Fenster auf **FeiTou beenden**. Beim Schließen des Fensters bleibt FeiTou im Infobereich aktiv. Öffnen Sie `FeiTou-1.2.2-Desktop.exe`, um die neue Oberfläche ohne Neuinstallation zu verwenden.
 
 Die Oberfläche verwendet den vorhandenen Funkdienst, die Übertragungssoftware und den Treiber. Der Funktionsumfang des Dienstes hängt von der installierten Version ab. Um den Dienst zu aktualisieren, deinstallieren Sie die bisherige Version in den Windows-Einstellungen und führen Sie das vollständige Installationsprogramm aus. Nur die installierte App bietet den automatischen Start bei der Anmeldung.
 
@@ -35,6 +35,8 @@ Die Oberfläche verwendet den vorhandenen Funkdienst, die Übertragungssoftware 
 1. Wählen Sie auf dem iPhone für AirDrop **10 Minuten für alle** und lassen Sie das Display eingeschaltet. Klicken Sie am PC auf **AirDrop starten**. Sie können schon vor der Dateiauswahl suchen.
 2. Unter **An iPhone senden** ist der Bereich **Empfangsgeräte** immer sichtbar. **Klicken Sie auf den Namen Ihres iPhone**, auch wenn nur ein Gerät angezeigt wird. Fehlt es, klicken Sie auf **Aktualisieren**.
 3. Ziehen Sie Dateien in FeiTou oder fügen Sie Text oder einen Link ein. Klicken Sie auf **Senden** und nehmen Sie die Übertragung auf dem iPhone an. Einfacher Text wird als UTF-8-Textdatei gesendet.
+
+Mit **Dateien hinzufügen** können Sie mehrere Dateien auswählen oder sie zusammen oder in Gruppen ins Fenster ziehen. Die Liste zeigt die Gesamtzahl. **×** entfernt einen Eintrag, **Liste leeren** alle Einträge. Die Originaldateien bleiben erhalten.
 
 Anmeldung mit dem Apple Account, „Nur für Kontakte“ und AirDrop-Codes werden nicht unterstützt. Die iPhone-Einstellungen finden Sie in der [Anleitung von Apple](https://support.apple.com/119857).
 
