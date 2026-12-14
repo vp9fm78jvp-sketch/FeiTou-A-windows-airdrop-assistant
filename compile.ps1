@@ -9,9 +9,12 @@ if ($LoopOnly){ $source=@("Transport.cs","LoopTest.cs","Harness.cs","Language.cs
 if ($Companion) {
     if($LoopOnly){throw 'Choose one build target'}
     $null=New-Item -ItemType Directory -Path .\dist -Force
-    $source=@($source | Where-Object {$_ -notlike '/out:*'})+@('/define:COMPANION','/out:dist\FeiTou-1.2.2-Desktop.exe')
+    $source=@($source | Where-Object {$_ -notlike '/out:*'})+@('/define:COMPANION','/out:dist\FeiTou-1.3.1-Desktop.exe')
 }
 $source+=@("Drop.cs","VirtualFiles.cs","FileQueue.cs")
+& .\check\profiles.ps1
+$source+=@("check\Check.cs","check\Flags.cs","check\Probe.cs","check\ProbeStrings.cs","check\SetupDiagnostics.cs",
+           "/resource:check\View.xaml,View.xaml","/resource:check\radios.txt,radios.txt")
 foreach($code in @("zh-CN","en","ru","es","pt-PT","fr","de","ja","ko","zh-TW")){
     $path="i18n\$code.json"
     if(-not (Test-Path -LiteralPath $path)){throw "Missing translation $path"}

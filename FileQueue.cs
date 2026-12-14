@@ -158,8 +158,8 @@ internal sealed partial class Desktop {
     internal static string[] DroppedBatchForLoopback(string[] paths){
         var ui=new Desktop(true);
         ui.Change(Phase.Checking);
-        ui.State(Wire.Parse(@"{""feiTouAX203"":true,""radio"":""off"",""mode"":""off""}"));
-        ui.State(Wire.Parse(@"{""feiTouAX203"":true,""radio"":""on"",""mode"":""ondemand"",""channel"":6}"));
+        ui.State(Wire.Parse(@"{""feiTouReady"":true,""radio"":""off"",""mode"":""off""}"));
+        ui.State(Wire.Parse(@"{""feiTouReady"":true,""card"":""Intel AX210 / AX211 / AX411"",""radio"":""on"",""mode"":""ondemand"",""channel"":6}"));
         ui.Event(Wire.Parse(@"{""event"":""receiving"",""on"":true}"));
         ui.Event(Wire.Parse(@"{""event"":""peer"",""id"":""test"",""name"":""iPhone""}"));
         ui.Devices.SelectedIndex=0;

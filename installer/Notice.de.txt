@@ -1,4 +1,8 @@
-﻿FeiTou 1.2.2 · Experimentelle Version für Lenovo 83D2 / Intel AX203
+﻿FeiTou 1.3.1 · Automatische Adaptererkennung (Testversion)
+
+Erfordert Windows 11 x64. Das Installationsprogramm erkennt unterstützte PCI-WLAN-Adapter von Intel, Realtek und MediaTek automatisch anhand der Hardware-IDs. Die Installation setzt genau einen unterstützten Adapter mit passendem Treiber und passender Firmware voraus.
+
+Die Kompatibilitätsprüfung ist im Installationsprogramm enthalten. Sie können das Ergebnis kopieren oder die Prüfung wiederholen. Nach der Installation wählen Sie im FeiTou-Hauptfenster „Gerät prüfen“. Ein separates Programm ist nicht erforderlich.
 
 Sie können AirDrop direkt auf dem iPhone verwenden, ohne eine App zu installieren oder einen QR-Code zu scannen. FeiTou ist ein Windows-Client eines Drittanbieters. Ein Test mit einem echten iPhone steht noch aus. Einzelne Übertragungen können fehlschlagen. Manche iOS-Versionen sind möglicherweise inkompatibel.
 
@@ -6,7 +10,7 @@ Bitte prüfen Sie vor der Installation die folgenden Systemänderungen.
 
 • Das Programm wird im Ordner FeiTou unter Program Files installiert. Das Installationsprogramm erstellt ein Codesignaturzertifikat ausschließlich zum Signieren des Treibers auf diesem PC. Es fügt das öffentliche Zertifikat den lokalen Zertifikatspeichern „Vertrauenswürdige Stammzertifizierungsstellen“ und „Vertrauenswürdige Herausgeber“ hinzu. Nach dem Signieren löscht es den privaten Schlüssel.
 • Das Installationsprogramm fügt den WinAWDL-Proxytreiber zum Windows-Treiberspeicher hinzu und registriert NekoDropService als automatisch startenden Dienst unter dem lokalen Systemkonto. Die Übertragung ist anfangs deaktiviert. Zwei eingehende Firewallregeln lassen für den Empfangsprozess nur Datenverkehr von verbindungslokalen IPv6-Adressen zu. Die Einstellungen von Clash Party bleiben unverändert.
-• Dieser PC hat nur einen WLAN-Adapter. Beim Start von FeiTou und im Bereitschaftsmodus im Infobereich verwaltet Windows den Adapter weiterhin. Beim Aktivieren von AirDrop wechselt vorübergehend der Treiber. Dadurch können WLAN, Proxyverbindungen, Remotedesktop oder Downloads unterbrochen werden. Nach der Übertragung oder bei längerer Inaktivität versucht FeiTou, den Adapter wieder an Windows zu übergeben. Möglicherweise müssen Sie die Verbindung neu herstellen oder den PC neu starten.
+• Beim Start von FeiTou und im Bereitschaftsmodus im Infobereich verwaltet Windows den Adapter weiterhin. Beim Aktivieren von AirDrop wechselt vorübergehend der Treiber. Dadurch können WLAN, Proxyverbindungen, Remotedesktop oder Downloads unterbrochen werden. Nach der Übertragung oder bei längerer Inaktivität versucht FeiTou, den Adapter wieder an Windows zu übergeben. Möglicherweise müssen Sie die Verbindung neu herstellen oder den PC neu starten.
 • Falls das WLAN nicht wieder funktioniert, beenden Sie FeiTou und wählen Sie im Startmenü „FeiTou · WLAN im Notfall wiederherstellen“. Dadurch wird der Übertragungsdienst deaktiviert. Zum Deinstallieren öffnen Sie in den Windows-Einstellungen „Installierte Apps“. Empfangene Dateien und Sicherungen der Netzwerkeinstellungen bleiben erhalten.
 
 Das Fenster öffnet sich nach der Installation nicht automatisch. Testen Sie die Übertragung zunächst mit einem Foto. Nehmen Sie nur Übertragungen an, die Sie selbst veranlasst oder überprüft haben.

@@ -17,8 +17,8 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 using Map=System.Collections.Generic.Dictionary<string,object>;
-[assembly:AssemblyVersion("1.2.2.0")]
-[assembly:AssemblyProduct("飞投 · AirDrop for AX203")]
+[assembly:AssemblyVersion("1.3.1.0")]
+[assembly:AssemblyProduct("飞投 · AirDrop for Windows")]
 [assembly:AssemblyTitle("飞投")]
 
 internal sealed partial class Desktop {
@@ -27,6 +27,7 @@ internal sealed partial class Desktop {
     const string AppLock=@"Local\FeiTou-83D2-v1";
     const string ShowEvent=@"Local\FeiTou-83D2-show-v1";
     readonly string name="飞投 "+Environment.MachineName;
+    readonly string adapterName;
     readonly string data=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"FeiTou");
     readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","飞投接收");
     readonly Stopwatch clock=Stopwatch.StartNew();
@@ -79,10 +80,35 @@ internal sealed partial class Desktop {
     void Show(){if(!w.IsVisible)w.Show();w.WindowState=WindowState.Normal;w.Activate();}
     void Alert(Phrase msg){if(tray!=null && (!w.IsVisible||!w.IsActive))tray.ShowBalloonTip(3800,L("app"),msg.ToString(),Forms.ToolTipIcon.Info);}
     static Stream Resource(string key)=>Assembly.GetExecutingAssembly().GetManifestResourceStream(key);
+    // Display only. The service, never this label, determines whether it can use the installed radio.
+    static string InstalledAdapter(){
+        try{
+            var receipt=new FileInfo(Path.Combine(Wire.Root,"FeiTou.install.json"));
+            if(receipt.Exists&&receipt.Length<=16384&&(receipt.Attributes&FileAttributes.ReparsePoint)==0){
+                var record=Wire.Parse(File.ReadAllText(receipt.FullName,Wire.Utf8));
+                if(record.Get("format")=="FeiTou-Auto-v2"&&record.TryGetValue("adapterName",out var value)&&value is string label){
+                    string model=Safe(label).Trim();
+                    if(model.Length>0)return model;
+                }
+            }
+        }catch(Exception ex) when(ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is InvalidOperationException){}
+        return "Wi-Fi";
+    }
+    static bool AdapterReady(Map state){
+        // Only consult the legacy flag if the new service flag is absent.
+        string key=state.ContainsKey("feiTouReady")?"feiTouReady":"feiTouAX203";
+        return state.TryGetValue(key,out var value)&&value is bool allowed&&allowed;
+    }
+    void StandbyAdapter(){
+        Set("RadioModel",adapterName);
+        Set("Channel","");
+    }
     Desktop(bool test){
         testing=test;
         if (testing) name="飞投 PC"; // Use a neutral example name in public UI test images.
+        adapterName=testing?"Intel(R) Wi-Fi 6 AX210 160MHz":InstalledAdapter();
         using(var xml=Resource("Panel.xaml"))w=(Window)XamlReader.Load(xml);
+        StandbyAdapter();
         using(var icon=Resource("FeiTou.ico"))w.Icon=BitmapFrame.Create(icon,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
         if(!testing)w.Height=Math.Min(w.Height,SystemParameters.WorkArea.Height-16);
         Btn("Folder").ToolTip=folder;
@@ -101,6 +127,7 @@ internal sealed partial class Desktop {
         Click("Clear",()=>{if(Choose(new string[0]))Result(T("tip"),T("network"));});Click("Send",SendNow);
         Click("Copy",()=>{if(!string.IsNullOrEmpty(copyValue)){Clipboard.SetText(copyValue);copyKey="copied";Btn("Copy").Content=L(copyKey);}});
         Click("Quit",Quit);
+        Click("CheckDevice",()=>{if(phase==Phase.Idle && !Busy)Check.Show(w);});
         Click("Help",()=>Prompt(w,L("helpTitle"),L("helpText",name,Path.Combine(data,"session.log")),false));
         Editor.TextChanged+=(s,e)=>Refresh();
         Devices.SelectionChanged+=(s,e)=>{
@@ -141,6 +168,7 @@ internal sealed partial class Desktop {
         Btn("Pick").IsEnabled=Btn("Clear").IsEnabled=Editor.IsEnabled=!Busy;
         Ui<ItemsControl>("FileRows").IsEnabled=!Busy;
         Btn("Rescan").IsEnabled=phase==Phase.Idle||CanRescan;
+        Btn("CheckDevice").IsEnabled=phase==Phase.Idle&&!Busy;
         bool showPeers=CanList&&peers.Count>0;
         Visible("Devices",showPeers);Visible("DeviceEmpty",!showPeers);
         Devices.IsEnabled=showPeers&&!Busy&&!paused;
@@ -169,7 +197,7 @@ internal sealed partial class Desktop {
     }
     void Change(Phase p){phase=p;entered=Now;Trace("state "+p);Refresh();}
     void Begin(bool fallback,bool fromPicker=false){
-        if(phase!=Phase.Idle||!Confirm(L("enableAsk",L(fallback?"compat":"airdrop"))))return;
+        if(phase!=Phase.Idle||!Confirm(L("enableAsk",L(fallback?"compat":"airdrop"),adapterName)))return;
         lookingToSend=fromPicker;
         retryHint=false;compat=fallback;restarting=false;OpenControl();
     }
@@ -192,7 +220,7 @@ internal sealed partial class Desktop {
     void State(Map m){
         string radio=m.Get("radio");
         bool off=radio=="off"&&!m.Yes("modeChanging")&&m.Get("mode")=="off";
-        if(!m.Yes("feiTouAX203")){Fail(T("mismatch"));return;}
+        if(!AdapterReady(m)){Fail(T("mismatch"));return;}
         if(phase==Phase.Checking){
             if(!off&&radio!="error"){Fail(T("serviceBusy"));return;}
             StartSession();return;
@@ -207,8 +235,9 @@ internal sealed partial class Desktop {
             if(m.Get("mode")=="off"){Stop(false);return;}
             ObserveRadio(m,opening);
             if(opening){OpenEngine(false);if(phase!=Phase.Active)return;}
-            Phrase radioName=compat?T("compat"):(Phrase)"AX203";
-            Set("Channel",m.Num("channel")>0?Phrase.Join(radioName,"  ·  ",T("channel",m.Get("channel"))):radioName);
+            string card=Safe(m.Get("card")).Trim();
+            Set("RadioModel",compat?T("compat"):(Phrase)(card.Length>0?card:adapterName));
+            Set("Channel",m.Num("channel")>0?Phrase.Join("  ·  ",T("channel",m.Num("channel"))):(Phrase)"");
         }
     }
     void Stop(bool retry){
@@ -237,7 +266,7 @@ internal sealed partial class Desktop {
     }
     void Reset(){
         recipientLeft=lookingToSend=false;
-        ready=answered=finished=false;receiving=sending=null;peers.Clear();HideOffer();Visible("Bar",false);Change(Phase.Idle);UpdatePeers();Set("Channel","Intel AX203");
+        ready=answered=finished=false;receiving=sending=null;peers.Clear();HideOffer();Visible("Bar",false);Change(Phase.Idle);UpdatePeers();StandbyAdapter();
     }
     void Returned(){
         bool again=restarting;restarting=false;
@@ -464,7 +493,9 @@ internal sealed partial class Desktop {
             check(phase==Phase.Idle && Ui<TextBlock>("Heading").Text==L("welcome"),"idle locale");
             check(Ui<StackPanel>("ReceiverArea").Visibility==Visibility.Visible&&Ui<TextBlock>("ReceiverTitle").Text==L("receiverList"),"missing device area");
             check(Btn("Rescan").Content.ToString()==L("findPhones")&&Btn("Rescan").IsEnabled&&!Btn("Send").IsEnabled,"search action");
-            var prompt=BuildPrompt(null,L("app"),L("enableAsk",L("airdrop")),true);
+            var warning=L("enableAsk",L("airdrop"),adapterName);
+            check(warning.Contains(adapterName)&&Ui<TextBlock>("RadioModel").Text==adapterName,"adapter missing in warning");
+            var prompt=BuildPrompt(null,L("app"),warning,true);
             check(prompt.Title==L("app") && ((Button)prompt.Tag).IsDefault && ((Button)prompt.Tag).Content.ToString()==L("cancelAction"),"localized confirmation");
             check(Btn("Toggle").Content.ToString()==L("start"),"toggle locale");
         });
@@ -476,12 +507,13 @@ internal sealed partial class Desktop {
         cycle("files",()=>check(selected.Length==1 && Ui<TextBlock>("Names").Text==L("queueCount",1),"selection"));
         Choose(new string[0]);
         Change(Phase.Checking);
-        State(Wire.Parse(@"{""feiTouAX203"":true,""radio"":""off"",""mode"":""off""}"));
+        State(Wire.Parse(@"{""feiTouReady"":true,""feiTouAX203"":false,""radio"":""off"",""mode"":""off""}"));
         check(phase==Phase.Starting&&!ready,"unexpected initial");
-        State(Wire.Parse(@"{""feiTouAX203"":true,""radio"":""on"",""mode"":""ondemand"",""channel"":6}"));
+        State(Wire.Parse(@"{""feiTouReady"":true,""feiTouAX203"":false,""card"":""Intel AX210 / AX211 / AX411"",""radio"":""on"",""mode"":""ondemand"",""channel"":6}"));
         Event(Wire.Parse(@"{""event"":""ready""}"));check(!ready,"false ready");
         Event(Wire.Parse(@"{""event"":""receiving"",""on"":true}"));
-        cycle("ready",()=>check(ready && phase==Phase.Active && Ui<TextBlock>("Heading").Text==L("select",name),"ready"));
+        cycle("ready",()=>check(ready && phase==Phase.Active && Ui<TextBlock>("Heading").Text==L("select",name)&&
+            Ui<TextBlock>("RadioModel").Text=="Intel AX210 / AX211 / AX411"&&Ui<TextBlock>("Channel").Text.Contains(L("channel",6)),"ready"));
         // Exercise the real picker with simulated engine callbacks. A name is
         // presentation only. The opaque key must match the explicitly chosen row.
         Choose(new[]{Assembly.GetExecutingAssembly().Location});
@@ -524,6 +556,15 @@ internal sealed partial class Desktop {
         Event(Wire.Parse(@"{""event"":""stored"",""id"":""r1"",""names"":[""海边.mov"",""云朵.mov""]}"));
         cycle("complete",()=>check(finished&&!Busy && Ui<TextBlock>("Result").Text==L("saved",2),"done"));
         Returned();check(phase==Phase.Idle&&!owned,"return");
+        check(Ui<TextBlock>("Channel").Text==""&&Ui<TextBlock>("RadioModel").Text==adapterName,"idle adapter");
+        foreach(var model in new[]{"Realtek RTL8852CE","MediaTek MT7925 (RZ717)"}){
+            Change(Phase.Checking);
+            State(new Map{{"feiTouReady",true},{"radio","off"},{"mode","off"}});
+            State(new Map{{"feiTouReady",true},{"card",model},{"radio","on"},{"mode","ondemand"},{"channel",149}});
+            check(owned&&phase==Phase.Active&&Ui<TextBlock>("RadioModel").Text==model,"adaptive model "+model);
+            Returned();
+        }
+        // A v1 service has only the AX203 capability flag.
         Change(Phase.Checking);
         State(new Map{{"feiTouAX203",true},{"radio","off"},{"mode","off"}});
         State(new Map{{"feiTouAX203",true},{"radio","on"},{"mode","ondemand"},{"channel",149}});
@@ -539,9 +580,12 @@ internal sealed partial class Desktop {
         Event(new Map{{"event","send"},{"id",sending},{"state","sent"}});
         check(finished&&!Busy&&!HasContent,"outbound completion");Returned();
         Change(Phase.Checking);State(Wire.Parse(@"{""feiTouAX203"":false}"));check(!owned&&phase==Phase.Idle,"hardware guard");
+        Change(Phase.Checking);State(new Map{{"feiTouReady",false},{"feiTouAX203",true},{"mode","off"},{"radio","off"}});
+        check(!owned&&phase==Phase.Idle,"adaptive guard takes precedence over the old flag");
+        check(!AdapterReady(new Map())&&!AdapterReady(new Map{{"feiTouReady","True"}}),"require explicit readiness");
         cycle("error",()=>check(Ui<TextBlock>("Hint").Text==L("mismatch"),"localized error"));
         File.WriteAllText(Path.Combine(path,"languages-ok.txt"),"PASS 10 languages, keys and placeholders, OS locale fallback, idle, typed draft, file selection, ready, unanswered offer, 50% progress, completion, failure. "+String.Join(", ",Language.Codes));
-        File.WriteAllText(Path.Combine(path,"ui-ok.txt"),"PASS: idle, guard, on, active discovery with empty draft, visible recipient panel, two choices, no automatic selection, lost peer, explicit send by ID, link recovery, retry limit, generation guard, receiving, first TCP connection, explicit offer, accepted, progress, saved, off");
+        File.WriteAllText(Path.Combine(path,"ui-ok.txt"),"PASS: idle, adaptive and legacy guards, simulated Intel, Realtek and MediaTek, on, active discovery with empty draft, visible recipient panel, two choices, no automatic selection, lost peer, explicit send by ID, link recovery, retry limit, generation guard, receiving, first TCP connection, explicit offer, accepted, progress, saved, off");
     }
 #if !COMPANION
     static int Recover(){
@@ -553,6 +597,9 @@ internal sealed partial class Desktop {
     }
 #endif
     [STAThread] static int Main(string[] args){
+        // The installer reuses this executable before the service exists.
+        // Stay out of all normal startup, tray, preference and radio paths.
+        if(args.Length==2 && args[0]=="--setup-check")return SetupDiagnostics.Run(args[1]);
         bool test=args.Length==2&&(args[0]=="--selftest"||args[0]=="--ui-test");
         try{
             Language.Init(test);
@@ -564,6 +611,7 @@ internal sealed partial class Desktop {
 #endif
             if(test){
                 string dir=Path.GetFullPath(args[1]);Directory.CreateDirectory(dir);
+                SetupDiagnostics.SelfTest(dir);
                 new Desktop(true).TestStates(dir);if(args[0]=="--selftest")LoopTest.Run(dir);return 0;
             }
 #if !COMPANION

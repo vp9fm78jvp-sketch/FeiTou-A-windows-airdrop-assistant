@@ -100,9 +100,10 @@
   <Border Margin="0,14,0,0" CornerRadius="19" Padding="20,14,20,15">
    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#112647" Offset="0"/><GradientStop Color="#1F4385" Offset="1"/></LinearGradientBrush></Border.Background>
    <StackPanel>
-    <DockPanel LastChildFill="False">
+    <DockPanel>
      <StackPanel Orientation="Horizontal"><Ellipse Name="Light" Fill="#ABC0E9" Height="8" Width="8"/><TextBlock Name="Phase" MaxWidth="190" Foreground="#DEEBFF" Margin="7,0" FontSize="13"/></StackPanel>
-     <TextBlock DockPanel.Dock="Right" Name="Channel" TextAlignment="Right" Text="Intel AX203" Foreground="#B8D1FD" FontFamily="Segoe UI" FontSize="13"/>
+     <TextBlock DockPanel.Dock="Right" Name="Channel" TextAlignment="Right" TextWrapping="NoWrap" Foreground="#B8D1FD" FontSize="13"/>
+     <TextBlock Name="RadioModel" Margin="8,0,0,0" TextAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="#B8D1FD" FontSize="13" ToolTip="{Binding RelativeSource={RelativeSource Self},Path=Text}"/>
     </DockPanel>
     <TextBlock Name="Heading" FontSize="22" FontWeight="SemiBold" Foreground="White" Margin="0,7,0,4" MaxHeight="64" TextTrimming="CharacterEllipsis"/>
     <TextBlock Name="Hint" Foreground="#D3E4FF" LineHeight="21" LineStackingStrategy="BlockLineHeight"/>
@@ -188,10 +189,14 @@
    <Button Name="Copy" DockPanel.Dock="Right" FontSize="12" Visibility="Collapsed"/>
    <StackPanel><TextBlock Name="Result" FontWeight="SemiBold" FontSize="14"/><TextBlock Name="Detail" Margin="0,4,5,0" FontSize="13" Foreground="#586885" LineHeight="20"/></StackPanel>
   </DockPanel>
-  <Border BorderThickness="0,1,0,0" BorderBrush="#DEE5F0" Margin="0,11,0,0" Padding="4,8,0,0"><DockPanel LastChildFill="False">
-    <CheckBox Name="AtLogin" VerticalContentAlignment="Center" MaxWidth="230" Foreground="#50617A" FontSize="12" VerticalAlignment="Center"/>
-    <Button Name="Quit" DockPanel.Dock="Right" Background="Transparent" Padding="8,4" FontSize="12"/>
-    <Button Name="Help" DockPanel.Dock="Right" Background="Transparent" Padding="10,4" FontSize="12"/>
-  </DockPanel></Border>
+  <Border BorderThickness="0,1,0,0" BorderBrush="#DEE5F0" Margin="0,11,0,0" Padding="4,8,0,0"><Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" MaxWidth="285"/></Grid.ColumnDefinitions>
+    <CheckBox Name="AtLogin" VerticalContentAlignment="Center" Foreground="#50617A" FontSize="12" VerticalAlignment="Center"/>
+    <WrapPanel Grid.Column="1" HorizontalAlignment="Right">
+     <Button Name="CheckDevice" Background="Transparent" Padding="8,4" FontSize="12"/>
+     <Button Name="Help" Background="Transparent" Padding="8,4" FontSize="12"/>
+     <Button Name="Quit" Background="Transparent" Padding="8,4" FontSize="12"/>
+    </WrapPanel>
+  </Grid></Border>
  </StackPanel></ScrollViewer>
 </Window>

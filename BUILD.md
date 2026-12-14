@@ -27,21 +27,24 @@ $p=@{ Radio='.\radio-src\build\ax203\nekodrop-radio.exe'; Service='.\cargo-build
 .\compile.ps1 -Dotnet (Get-Command dotnet.exe).Source
 .\payload.ps1 @p
 ISCC.exe .\FeiTou.iss
+.\check\build.ps1 -Dotnet (Get-Command dotnet.exe).Source
 ```
 
-生成的安装包位于 `dist/FeiTou-AX203-Setup.exe`。构建步骤不会安装服务或切换无线驱动。
+生成的安装包位于 `dist/FeiTou-1.3.1-Auto-Setup.exe`。构建步骤不会安装服务或切换无线驱动。
 
-## 单独构建免重装界面
+## 内置适配检测
 
-运行 `.\compile.ps1 -Dotnet (Get-Command dotnet.exe).Source -Companion` 可生成 `dist/FeiTou-1.2.2-Desktop.exe`。它复用 Program Files 下已安装的飞投服务和指定版本的引擎，保留原有单实例互斥和服务身份检查。不会从下载目录启动同名引擎，不提供开机启动和应急恢复操作。若安装的引擎与此版本不匹配，启动时会提示安装完整版。主程序和免重装界面无法同时运行。
+编译主程序会调用 <code>check/profiles.ps1</code>，从校验过的 INF 和恢复脚本生成设备规则表，和检测窗口一同嵌入 FeiTou.exe。安装向导先核对该主程序的摘要，再以 <code>--setup-check</code> 和当前语言调用它。检测报告经标准输出传给向导，不写入日志。此模式不创建托盘，不连接投送服务。正式部署前还会用 <code>restore.ps1 -ProbeOnly</code> 独立核对设备。
+
+运行下节自检时，<code>verify/check-ok.txt</code> 记录 10 种语言的检测结果和编码检查。检测窗口截图均由模拟数据生成。真实机器上的检测结果请仅在本机保留。
 
 ## 离线测试
 
-1.2.2 的界面自检会在实际 WPF 控件中模拟发现和选择设备，验证同名手机、设备离开、明确选择后再发送，并对输入框、文件名称、空白区域派发模拟拖放事件。结果见 `verify/drop-ok.txt` 和 `verify/ui-ok.txt`。这些测试未涉及真实的聊天软件或浏览器拖动操作。
+1.3.1 的界面自检会在实际 WPF 控件中模拟发现和选择设备，验证同名手机、设备离开、明确选择后再发送，并对输入框、文件名称、空白区域派发模拟拖放事件。结果见 `verify/drop-ok.txt` 和 `verify/ui-ok.txt`。这些测试未涉及真实的聊天软件或浏览器拖动操作。
 
 批量拖放自检覆盖一次拖入 12 个本地文件、两批有重叠的文件去重后保留 17 个、连续 10 次单文件拖入、一次拖入 12 个虚拟附件，以及同名文件处理、逐项移除和清空。结果见 `verify/batch-ok.txt`。回环测试结果中的 `routedFromWpfDrop` 表示测试是否使用了由界面拖放和发送操作生成的文件列表。
 
-在同一 PowerShell 会话里执行以下命令。固件解析自检要用上游完整的 Intel 固件集，安装包只打入本机所需的一个固件文件。
+在同一 PowerShell 会话里执行以下命令。打包时核对 4 个上游无线程序和 42 个固件目录文件的固定摘要。Intel 无线程序仍由本地源码构建。
 
 ```powershell
 .\radio-src\build\ax203\iwx_selftest.exe 'stock312\{tmp}\nekodrop-stage\radio\firmware'

@@ -11,6 +11,7 @@
 //! - (default on Windows): registers with Windows Service Control Manager (`NekoDropService`).
 
 #![allow(dead_code)]
+#![recursion_limit = "256"] // serde_json! for the control-pipe state snapshot
 mod awdl_policy;
 mod card;
 mod card_catalog;
@@ -18,6 +19,7 @@ mod config;
 mod control_parser;
 mod control_pipe;
 mod icmp;
+mod installation;
 mod known_networks;
 mod passive_wake_gate;
 mod process_runner;
@@ -61,26 +63,30 @@ fn default_data_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData\nekodrop"))
 }
 
-fn apply_manual_card(cfg: &ServiceConfig) {
-    card::set_manual_selection(cfg.manual_card.clone(), cfg.manual_model.clone());
-}
-
 fn run_give_back() -> std::process::ExitCode {
+    let Ok(install) = installation::Installation::load() else {
+        eprintln!("Could not validate the installed Wi-Fi adapter record.");
+        return std::process::ExitCode::FAILURE;
+    };
+    if !install.unique() || install.find(None).is_none() {
+        eprintln!("Installed Wi-Fi adapter is missing or ambiguous.");
+        return std::process::ExitCode::FAILURE;
+    }
+    // The Windows backend stops children via Handle::current().block_on().
+    // Standalone recovery runs outside the regular service worker.
+    let Ok(rt) = tokio::runtime::Runtime::new() else {
+        return std::process::ExitCode::FAILURE;
+    };
+    let _guard = rt.enter();
     let cfg = ServiceConfig::load(&default_config_path());
-    apply_manual_card(&cfg);
-    let plugins = RadioPluginHost::load(
-        &RadioPluginHost::default_root(),
-        cfg.allow_unsigned_local_radio_plugins,
-        None,
-    );
-    let sup = Supervisor::new(cfg, &plugins);
+    let sup = Supervisor::new(cfg, install.clone());
     sup.shutdown();
     if sup.state() == supervisor::RadioState::Error {
         eprintln!("Could not confirm that Windows' Wi-Fi driver started.");
         return std::process::ExitCode::FAILURE;
     }
     #[cfg(windows)]
-    if let Some(c) = card::find(None) {
+    if let Some(c) = install.find(None).filter(|c| c.started && c.problem == 0 && card::is_vendor_driver(c)) {
         if let Some(wlan_id) = c.network_interface_id {
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
             let _ =
@@ -88,13 +94,15 @@ fn run_give_back() -> std::process::ExitCode {
                     std::time::Instant::now() >= deadline
                 });
         }
+    } else {
+        eprintln!("Could not confirm the installed adapter returned to its vendor driver.");
+        return std::process::ExitCode::FAILURE;
     }
     std::process::ExitCode::SUCCESS
 }
 
 fn run_status() -> std::process::ExitCode {
     let cfg = ServiceConfig::load(&default_config_path());
-    apply_manual_card(&cfg);
     match tap_net::station_tap_find(cfg.station_tap_id) {
         None => println!("station TAP: no nekodrop TAP-Windows adapter found"),
         Some(tap) => println!(
@@ -104,7 +112,7 @@ fn run_status() -> std::process::ExitCode {
             if tap.up { "Up" } else { "Down" }
         ),
     }
-    let found = card::find(None);
+    let found = installation::Installation::load().ok().and_then(|install| install.find(None));
     match &found {
         None => println!("card: none found"),
         Some(c) => {
@@ -196,12 +204,7 @@ fn main() -> std::process::ExitCode {
     }
 
     if args.iter().any(|a| a == "--dump-profiles") {
-        let cfg = ServiceConfig::load(&default_config_path());
-        let plugins = RadioPluginHost::load(
-            &RadioPluginHost::default_root(),
-            cfg.allow_unsigned_local_radio_plugins,
-            None,
-        );
+        let plugins = RadioPluginHost::default();
         println!(
             "{}",
             serde_json::to_string_pretty(&Supervisor::dump(&plugins)).unwrap()
@@ -259,16 +262,10 @@ async fn run_service_loop(
 ) -> std::io::Result<()> {
     let cfg_path = default_config_path();
     let cfg = ServiceConfig::load(&cfg_path);
-    let plugins = RadioPluginHost::load(
-        &RadioPluginHost::default_root(),
-        cfg.allow_unsigned_local_radio_plugins,
-        None,
-    );
+    let install = installation::Installation::load()?;
     tracing::info!(
-        "nekodrop-service (rust) starting: {} built-in profiles, {} radio plugin(s), {} broken",
-        card_catalog::builtin_profiles().len(),
-        plugins.plugins.len(),
-        plugins.broken.len()
+        "FeiTou on-demand service: {} PCI profiles",
+        card_catalog::builtin_profiles().iter().filter(|p| p.active && p.bus == card_catalog::RadioBusKind::Pci).count()
     );
 
     let pipe = Arc::new(ControlPipeServer::new());
@@ -278,7 +275,7 @@ async fn run_service_loop(
     file.line("service starting");
     let lines = file.clone();
     let sup = Arc::new(
-        Supervisor::new(cfg, &plugins)
+        Supervisor::new(cfg, install)
             .with_log_callback(Arc::new(move |line| {
                 lines.line(line);
                 logs.broadcast_log(line)
@@ -336,13 +333,13 @@ async fn run_service_loop(
         });
         let result = pipe
             .run(
-                Arc::new(move || sup_snap.snapshot()),
+                Arc::new(move || sup_snap.client_snapshot()),
                 Arc::new(move |cid, cmd| {
                     // This build exposes only the commands needed for a manual transfer.
                     let allowed = match cmd["do"].as_str().unwrap_or("") {
                         "status" | "client-open" | "client-quit" | "touch" | "transfer-done" => true,
                         "mode" => cmd["mode"] == "off" ||
-                            (cmd["mode"] == "ondemand" && sup_cmd.snapshot()["feiTouAX203"] == true),
+                            (cmd["mode"] == "ondemand" && sup_cmd.snapshot()["feiTouReady"] == true),
                         "pin-channel" => cmd["channel"] == 0 || cmd["channel"] == 6,
                         _ => false,
                     };
@@ -450,6 +447,7 @@ fn run_windows_service() -> windows_service::Result<()> {
 }
 
 fn run_selftest() -> Result<String, String> {
+    installation::selftest();
     wlan::selftest();
     wlan_ipv4::selftest();
     wlan_backup::selftest();

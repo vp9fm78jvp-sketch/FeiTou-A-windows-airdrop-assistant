@@ -74,7 +74,7 @@ impl Supervisor {
             }
             s.card(&c);
             // The first successful enumeration may be later than boot.
-            if s.rt.ax203_ma && s.rt.session.is_none() {
+            if s.rt.manual_only && s.rt.session.is_none() {
                 s.stop();
                 self.save(&s);
                 return Ok(());
@@ -236,7 +236,7 @@ impl Supervisor {
             }
             s.rt.he = launch.awdl_he80_override.unwrap_or(cfg.high_throughput);
             s.channel = ch;
-            if s.rt.ax203_ma {
+            if s.rt.manual_only {
                 // A previously cached channel gets one attempt. Only fresh
                 // AWDL unicast can qualify it again, including after upgrades.
                 if s.config.peer_channel == ch && matches!(ch, 44 | 149) {
@@ -280,8 +280,8 @@ impl Supervisor {
                 // FeiTou uses the v3.1.2 AWDL recovery policy by default. A
                 // deliberate channel-6 retry starts a fresh AWDL identity
                 // and fixes it for the duration of that attempt.
-                s.config.stable_awdl_address && !(s.rt.ax203_ma && s.config.pin_channel == 6),
-                s.rt.ax203_ma && s.config.pin_channel == 6,
+                s.config.stable_awdl_address && !(s.rt.manual_only && s.config.pin_channel == 6),
+                s.rt.manual_only && s.config.pin_channel == 6,
                 s.rt.generation,
             )
         };

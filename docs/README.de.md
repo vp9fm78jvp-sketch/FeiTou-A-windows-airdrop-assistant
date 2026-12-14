@@ -1,11 +1,11 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2.2 · AirDrop für Windows
+# FeiTou 1.3.1 · AirDrop für Windows
 
 Übertragen Sie Dateien, Fotos, Videos und Text zwischen PC und iPhone. Auf dem iPhone genügt **Teilen → AirDrop**. Sie brauchen weder einen QR-Code noch eine Webseite oder eine zusätzliche App.
 
 > [!WARNING]
-> Bei diesem experimentellen Client eines Drittanbieters steht die Überprüfung mit einem echten iPhone noch aus. Er ist für **Windows 11 x64 auf dem Lenovo 83D2 mit einer bestimmten Variante des Intel AX203** ausgelegt. Beim Aktivieren von AirDrop wechselt vorübergehend der WLAN-Treiber. **WLAN, Clash Party, Remotedesktop und Downloads können unterbrochen werden.** Lesen Sie zuerst die [Installationshinweise](../installer/Notice.de.txt).
+> Bei diesem experimentellen Client eines Drittanbieters steht die Überprüfung mit einem echten iPhone noch aus. Er erfordert **Windows 11 x64** und einen kompatiblen PCI-WLAN-Adapter von Intel, Realtek oder MediaTek. Beim Aktivieren von AirDrop wechselt vorübergehend der WLAN-Treiber. **WLAN, Clash Party, Remotedesktop und Downloads können unterbrochen werden.** Lesen Sie zuerst die [Installationshinweise](../installer/Notice.de.txt).
 
 <p align="center">
   <img src="idle.de.png" width="45%" alt="FeiTou im Bereitschaftsmodus" />
@@ -18,11 +18,11 @@
 
 Über das Globussymbol oben rechts wechseln Sie sofort zwischen zehn Sprachen. FeiTou speichert die Auswahl für Ihr Windows-Konto. Beim ersten Start verwendet es die Windows-Anzeigesprache. Falls diese nicht verfügbar ist, erscheint die Oberfläche auf Englisch. Das Installationsprogramm hat eine eigene Sprachauswahl. Der auf dem iPhone angezeigte PC-Name bleibt gleich.
 
-## Neue Oberfläche bei bestehender Installation
+## Integrierte Kompatibilitätsprüfung und Aktualisierung
 
-Beenden Sie die Übertragung und klicken Sie unten rechts im bisherigen Fenster auf **FeiTou beenden**. Beim Schließen des Fensters bleibt FeiTou im Infobereich aktiv. Öffnen Sie `FeiTou-1.2.2-Desktop.exe`, um die neue Oberfläche ohne Neuinstallation zu verwenden.
+Das Installationsprogramm prüft den PC automatisch. Bei der Prüfung werden keine Treiber installiert und das WLAN wird nicht gewechselt. Wählen Sie **Ergebnis kopieren** oder **Erneut prüfen**. Nach der Installation wählen Sie im FeiTou-Hauptfenster **Gerät prüfen**. Ein separates Programm ist nicht erforderlich.
 
-Die Oberfläche verwendet den vorhandenen Funkdienst, die Übertragungssoftware und den Treiber. Der Funktionsumfang des Dienstes hängt von der installierten Version ab. Um den Dienst zu aktualisieren, deinstallieren Sie die bisherige Version in den Windows-Einstellungen und führen Sie das vollständige Installationsprogramm aus. Nur die installierte App bietet den automatischen Start bei der Anmeldung.
+Beenden Sie vor der Aktualisierung die Übertragung und klicken Sie unten rechts im bisherigen Fenster auf **FeiTou beenden**. Beim Schließen des Fensters bleibt FeiTou im Infobereich aktiv. Deinstallieren Sie die bisherige Version in den Windows-Einstellungen und führen Sie das vollständige Installationsprogramm der neuen Version aus.
 
 ## Vom iPhone zum PC
 
@@ -57,7 +57,7 @@ Unterbrochene Übertragungen lassen sich in einer neuen Sitzung nicht fortsetzen
 
 ## Installation und WLAN-Wiederherstellung
 
-- Sie benötigen Administratorrechte. Lassen Sie die Prüfungen von PC-Modell, Hardware-ID und Intel-Treiber aktiviert.
+- Sie benötigen Administratorrechte. Das Installationsprogramm erkennt WLAN-Adapter automatisch anhand von 35 PCI-Kennungen. Es prüft auch die Subsystem-ID, soweit erforderlich, sowie Treiber und Firmware. Wenn kein passender Adapter oder mehrere infrage kommende Adapter erkannt werden, stoppt die Installation. USB-WLAN-Adapter werden nicht unterstützt.
 - Das Installationsprogramm erstellt ein Codesignaturzertifikat und legt das öffentliche Zertifikat in den lokalen Speichern für vertrauenswürdige Stammzertifizierungsstellen und Herausgeber ab. Nach dem Signieren löscht es den privaten Schlüssel. Es richtet den WinAWDL-Proxytreiber, einen automatisch startenden Systemdienst und zwei eingehende Firewallregeln ein. Diese gelten nur für den Empfangsprozess und verbindungslokale IPv6-Quellen.
 - Im Bereitschaftsmodus verwaltet Windows den Adapter und das iPhone sieht den PC nicht. Nach dem Schließen des Fensters bleibt FeiTou im Infobereich. Etwa 5 Sekunden nach einer Übertragung oder nach 4 Minuten Inaktivität versucht FeiTou, den Adapter wieder an Windows zu übergeben. Für eine frühere Freigabe wählen Sie **Stoppen und WLAN aktivieren**.
 - Bleibt das WLAN offline, beenden Sie FeiTou und wählen Sie im Startmenü **FeiTou · WLAN im Notfall wiederherstellen**. Dadurch wird der Dienst deaktiviert. Zur Deinstallation öffnen Sie „Installierte Apps“ in den Windows-Einstellungen.

@@ -192,6 +192,7 @@ internal sealed partial class Desktop {
         RenderFiles();
         Btn("Copy").Content=Language.L(copyKey);
         Btn("Help").Content=Language.L("help");
+        Btn("CheckDevice").Content=Language.L("checkDevice");
         Btn("Quit").Content=Language.L("quit");
         Ui<System.Windows.Controls.CheckBox>("AtLogin").Content=Language.L("login");
         RenderActions();

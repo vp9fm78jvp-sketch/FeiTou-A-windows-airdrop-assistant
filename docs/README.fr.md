@@ -1,11 +1,11 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2.2 · AirDrop pour Windows
+# FeiTou 1.3.1 · AirDrop pour Windows
 
 Échangez des fichiers, des photos, des vidéos et du texte entre un PC et un iPhone. Sur le téléphone, choisissez **Partager → AirDrop**. Aucun code QR à scanner, aucun site à ouvrir et aucune application à installer sur l’iPhone.
 
 > [!WARNING]
-> Ce client tiers est expérimental. Sa validation sur un iPhone réel reste à faire. Il est prévu pour **Windows 11 x64 sur un Lenovo 83D2 équipé d’une version précise de la carte Intel AX203**. Activer AirDrop change temporairement le pilote. **Le Wi-Fi, Clash Party, le Bureau à distance et les téléchargements peuvent être interrompus.** Lisez la [notice d’installation](../installer/Notice.fr.txt) avant de continuer.
+> Ce client tiers est expérimental. Sa validation sur un iPhone réel reste à faire. Il nécessite **Windows 11 x64** et une carte Wi-Fi PCI compatible d’Intel, de Realtek ou de MediaTek. Activer AirDrop change temporairement le pilote. **Le Wi-Fi, Clash Party, le Bureau à distance et les téléchargements peuvent être interrompus.** Lisez la [notice d’installation](../installer/Notice.fr.txt) avant de continuer.
 
 <p align="center">
   <img src="idle.fr.png" width="45%" alt="FeiTou en veille" />
@@ -18,11 +18,11 @@
 
 Ouvrez le menu du globe en haut à droite et choisissez l’une des dix langues. Le changement est immédiat. FeiTou mémorise votre choix pour votre compte Windows. Au premier lancement, il utilise la langue d’affichage de Windows ou l’anglais si cette langue est indisponible. Le programme d’installation propose son propre choix de langue. Le nom du PC affiché sur l’iPhone reste identique.
 
-## Utiliser la nouvelle interface si FeiTou est déjà installé
+## Vérification de compatibilité intégrée et mise à jour
 
-Terminez la session, puis cliquez sur **Quitter FeiTou** en bas à droite de l’ancienne fenêtre. Fermer la fenêtre laisse FeiTou actif dans la zone de notification. Ouvrez `FeiTou-1.2.2-Desktop.exe` pour utiliser la nouvelle interface sans réinstallation.
+Le programme d’installation vérifie automatiquement ce PC sans installer de pilote ni modifier la connexion Wi-Fi pendant le contrôle. Sélectionnez **Copier les résultats** ou **Revérifier**. Après l’installation, sélectionnez **Vérifier** dans la fenêtre principale de FeiTou. Aucun outil supplémentaire n’est nécessaire.
 
-L’interface utilise le service sans fil, le moteur de transfert et le pilote déjà installés. Les fonctionnalités du service dépendent de sa version. Pour le mettre à jour, désinstallez l’ancienne version dans les paramètres de Windows puis lancez le programme d’installation complet. Seule l’application installée propose le démarrage à l’ouverture de session.
+Pour mettre à jour FeiTou, terminez la session, puis cliquez sur **Quitter FeiTou** en bas à droite de l’ancienne fenêtre. Fermer la fenêtre laisse FeiTou actif dans la zone de notification. Désinstallez l’ancienne version dans les paramètres de Windows, puis lancez le programme d’installation complet de la nouvelle version.
 
 ## De l’iPhone vers le PC
 
@@ -57,7 +57,7 @@ Un transfert interrompu ne peut pas reprendre dans une autre session. Avant de r
 
 ## Installation et rétablissement du Wi-Fi
 
-- Des droits d’administration sont nécessaires. Ne contournez pas les contrôles du modèle, de l’identifiant matériel de la carte et du pilote Intel.
+- Des droits d’administration sont nécessaires. Le programme d’installation détecte automatiquement les cartes Wi-Fi à partir de 35 identifiants PCI. La compatibilité dépend aussi du pilote, du micrologiciel et, pour certains modèles, de l’identifiant du sous-système. L’installation s’arrête si aucune carte ne correspond ou si plusieurs cartes sont candidates. Les adaptateurs Wi-Fi USB ne sont pas pris en charge.
 - Le programme d’installation crée un certificat de signature de code et ajoute le certificat public aux magasins locaux des autorités de certification racines de confiance et des éditeurs approuvés. Il supprime la clé privée après la signature. Il ajoute également le pilote proxy WinAWDL, un service système à démarrage automatique et deux règles de pare-feu entrantes limitées au processus de réception et aux adresses IPv6 locales au lien.
 - En veille, Windows contrôle la carte et l’iPhone ne détecte pas le PC. Fermer la fenêtre laisse FeiTou dans la zone de notification. L’application tente de rendre le contrôle à Windows environ 5 secondes après le transfert ou après 4 minutes d’inactivité. Pour agir plus tôt, cliquez sur **Arrêter et rétablir le Wi-Fi**.
 - Si le Wi-Fi ne revient pas, quittez FeiTou et lancez **FeiTou · Rétablissement du Wi-Fi en urgence** depuis le menu Démarrer. Cette action désactive le service. Pour désinstaller FeiTou, ouvrez « Applications installées » dans les paramètres de Windows.

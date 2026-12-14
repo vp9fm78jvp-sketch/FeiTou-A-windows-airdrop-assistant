@@ -369,6 +369,14 @@ pub fn find(instance_id: Option<&str>) -> Option<CardInfo> {
     find_platform(instance_id)
 }
 
+/// UpdateDriverForPlugAndPlayDevices uses a hardware ID, not an instance ID.
+/// A newly attached second instance with the same VID/DID must block binding.
+pub fn unique_pci_instance(expected: &str) -> bool {
+    let Some((vendor,device)) = card_catalog::try_parse_pci_id(expected) else { return false };
+    let prefix = hardware_id_of(RadioBusKind::Pci, &vendor, &device);
+    platform::unique_pci_instance(expected, &prefix)
+}
+
 /// Enumerates PCI/USB network controller candidates for manual selection in Settings.
 pub fn candidates() -> Vec<CardCandidate> {
     candidates_platform()
@@ -695,6 +703,34 @@ mod platform {
 
     pub fn find(instance_id: Option<&str>) -> Option<CardInfo> {
         find_with_plugins(instance_id, &[])
+    }
+    pub fn unique_pci_instance(expected: &str, prefix: &str) -> bool {
+        use windows_sys::Win32::Foundation::ERROR_NO_MORE_ITEMS;
+        let set = unsafe {
+            SetupDiGetClassDevsW(std::ptr::null(), to_wide("PCI").as_ptr(),
+                std::ptr::null_mut(), DIGCF_PRESENT | DIGCF_ALLCLASSES)
+        };
+        if set == 0 || set == INVALID_HANDLE_VALUE as isize { return false; }
+        let mut idx = 0;
+        let mut found = false;
+        let ok = loop {
+            let mut data = SP_DEVINFO_DATA {
+                cbSize: std::mem::size_of::<SP_DEVINFO_DATA>() as u32,
+                ClassGuid: ZERO_GUID, DevInst: 0, Reserved: 0,
+            };
+            if unsafe { SetupDiEnumDeviceInfo(set, idx, &mut data) } == 0 {
+                break (unsafe { GetLastError() == ERROR_NO_MORE_ITEMS }) && found;
+            }
+            idx += 1;
+            let id = dev_instance_id(set, &mut data);
+            if id.is_empty() { break false; }
+            if matches_manual_hardware_prefix(&id, prefix) {
+                if found || !id.eq_ignore_ascii_case(expected) { break false; }
+                found = true;
+            }
+        };
+        unsafe { SetupDiDestroyDeviceInfoList(set); }
+        ok
     }
     pub fn find_with_plugins(
         instance_id: Option<&str>,

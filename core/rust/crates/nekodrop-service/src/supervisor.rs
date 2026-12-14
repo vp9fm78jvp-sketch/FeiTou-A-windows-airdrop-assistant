@@ -142,7 +142,7 @@ enum Work {
     Return,
     Switch(bool),
 }
-// The AX203 Ma shares the user's only Wi-Fi adapter. Each explicit session
+// FeiTou borrows the selected Windows Wi-Fi adapter. Each explicit session
 // expires independently of panel visibility, discovery traffic and BLE wakes.
 struct ManualSession {
     // First Ready for this radio generation, independent of transfer touches.
@@ -168,6 +168,7 @@ impl ManualSession {
     }
 }
 struct SupervisorRuntime {
+    manual_only: bool,
     ax203_ma: bool,
     clients: HashSet<u64>,
     session: Option<ManualSession>,
@@ -234,6 +235,7 @@ struct SupervisorRuntime {
 impl SupervisorRuntime {
     fn new(known: KnownNetworks, now: Instant) -> Self {
         Self {
+            manual_only: false,
             ax203_ma: false,
             clients: HashSet::new(),
             session: None,
@@ -355,8 +357,9 @@ impl SupervisorInner {
         )
     }
     fn card(&mut self, c: &CardInfo) {
+        self.rt.manual_only = crate::card_catalog::supported_pci(&c.instance_id);
         self.rt.ax203_ma = crate::card_catalog::is_ax203_ma(&c.instance_id);
-        if self.rt.ax203_ma && self.rt.session.is_none() {
+        if self.rt.manual_only && self.rt.session.is_none() {
             self.config.mode = NetMode::Off;
         }
         self.active_profile = Some(c.profile.clone());
@@ -450,7 +453,7 @@ impl SupervisorInner {
         self.rt.clients.remove(&id) && self.rt.clients.is_empty()
     }
     fn stop(&mut self) {
-        if self.rt.ax203_ma {
+        if self.rt.manual_only {
             self.config.mode = NetMode::Off;
             self.rt.session = None;
             self.rt.peer = None;
@@ -586,6 +589,7 @@ impl SupervisorInner {
             "quickReleaseOnDemand": self.config.quick_release_ondemand,
             "idleSeconds": self.config.idle_seconds,
             "card": self.card_name,
+            "feiTouReady": self.rt.manual_only,
             "feiTouAX203": self.rt.ax203_ma,
             "manualCard": self.config.manual_card,
             "manualModel": self.config.manual_model,
@@ -618,13 +622,20 @@ pub struct Supervisor {
 }
 
 impl Supervisor {
-    pub fn new(config: ServiceConfig, plugin_host: &RadioPluginHost) -> Self {
+    pub fn new(mut config: ServiceConfig, install: crate::installation::Installation) -> Self {
+        // Even before device discovery succeeds, an old service.json cannot
+        // start a radio, override the PCI match, or release an unrelated TAP.
+        config.mode = NetMode::Off;
+        config.manual_card.clear();
+        config.manual_model.clear();
+        config.allow_unsigned_local_radio_plugins = false;
+        config.station_tap_id = None;
         Self::with_backend(
             config,
-            plugin_host,
+            &RadioPluginHost::default(),
             Arc::new(WindowsHardwareBackend::new(
                 crate::default_config_path().parent().unwrap().to_owned(),
-                plugin_host.all_profiles(),
+                install,
             )),
         )
     }
@@ -686,6 +697,29 @@ impl Supervisor {
             .snapshot()
     }
 
+    /// Recheck on a new desktop connection, not on the 200 ms idle timer.
+    /// An adapter can still be initializing at service startup or after sleep.
+    pub fn client_snapshot(&self) -> Value {
+        let mut s = self.lock();
+        if !s.rt.wanted && !s.rt.stopping && !s.rt.shutdown && s.rt.card.is_none() {
+            let epoch = s.rt.epoch;
+            drop(s);
+            let card = self.hw.find(None);
+            s = self.lock();
+            if s.rt.epoch == epoch && !s.rt.shutdown {
+                if let Some(c) = card {
+                    s.card(&c);
+                } else {
+                    s.rt.manual_only = false;
+                    s.rt.ax203_ma = false;
+                    s.card_name.clear();
+                    s.active_profile = None;
+                }
+            }
+        }
+        s.snapshot()
+    }
+
     /// Windows woke from sleep at `at`, which may have cut the card's power. The
     /// next tick restarts a radio that was started before that.
     pub fn woke(&self, at: Instant) {
@@ -728,7 +762,7 @@ impl Supervisor {
         if let Some(c) = card {
             s.card(&c)
         }
-        if s.rt.ax203_ma && cfg.mode != NetMode::Off {
+        if s.rt.manual_only && cfg.mode != NetMode::Off {
             self.save(&s)
         }
         if !s.config.paused_after_quit && s.effective_mode() == NetMode::Concurrent {
@@ -758,7 +792,7 @@ impl Supervisor {
             s.rt.shutdown = true;
             s.rt.quit_return = false;
             s.rt.resume = false;
-            if s.rt.ax203_ma {
+            if s.rt.manual_only {
                 s.stop()
             } else {
                 s.queue(Work::Return)
@@ -781,7 +815,7 @@ impl Supervisor {
         self.emit_change(&self.snapshot())
     }
     fn save(&self, s: &SupervisorInner) {
-        if s.rt.ax203_ma && s.config.mode != NetMode::Off {
+        if s.rt.manual_only && s.config.mode != NetMode::Off {
             // A session is never a request to take the card on the next boot.
             let mut cfg = s.config.clone();
             cfg.mode = NetMode::Off;
@@ -844,7 +878,7 @@ impl Supervisor {
             "client-quit" => {
                 s.panel(id, false, now);
                 s.close_client(id);
-                if s.rt.ax203_ma && !s.rt.clients.is_empty() {
+                if s.rt.manual_only && !s.rt.clients.is_empty() {
                     return vec![json!({"event":"client-quit"})];
                 }
                 s.config.paused_after_quit = true;
@@ -885,7 +919,7 @@ impl Supervisor {
                 );
                 return replies;
             }
-            "wake" if s.rt.ax203_ma => {
+            "wake" if s.rt.manual_only => {
                 if cmd["retry"] != true || cmd["fromBle"] == true {
                     return replies;
                 }
@@ -934,7 +968,7 @@ impl Supervisor {
                     if s.mode_selection_noop(m) {
                         return replies;
                     }
-                    if s.rt.ax203_ma {
+                    if s.rt.manual_only {
                         match m {
                             NetMode::Concurrent => return vec![s.snapshot()],
                             NetMode::OnDemand => s.begin_session(),
@@ -960,7 +994,7 @@ impl Supervisor {
                     s.config.manual_model = model.into();
                     save = true;
                     self.hw.manual(hw, model);
-                    if s.rt.ax203_ma && s.rt.wanted {
+                    if s.rt.manual_only && s.rt.wanted {
                         s.stop()
                     } else if s.rt.wanted {
                         s.rt.resume = true;
@@ -1040,7 +1074,7 @@ impl Supervisor {
                 *flag = value;
                 save = true;
                 if action == "quick-release-ondemand" {
-                    if !value && !s.rt.ax203_ma {
+                    if !value && !s.rt.manual_only {
                         s.rt.quick = None
                     }
                 } else {
@@ -1060,7 +1094,7 @@ impl Supervisor {
         let mut s = self.lock();
         s.panel(id, false, Instant::now());
         // A one-shot CLI/status pipe never registered as a desktop client.
-        if s.close_client(id) && s.rt.ax203_ma && s.rt.session.is_some() && !s.rt.shutdown {
+        if s.close_client(id) && s.rt.manual_only && s.rt.session.is_some() && !s.rt.shutdown {
             s.stop();
             drop(s);
             self.publish();

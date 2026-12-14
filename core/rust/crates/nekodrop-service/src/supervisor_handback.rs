@@ -6,7 +6,7 @@ impl Supervisor {
         let (card, traits, cfg, before, preferred, reconnect, taken) = {
             let mut s = self.lock();
             s.rt.generation += 1;
-            if s.rt.ax203_ma {
+            if s.rt.manual_only {
                 s.rt.unicast = None;
                 s.rx_awdl = 0;
                 s.rx_to_us = 0;
@@ -98,7 +98,7 @@ impl Supervisor {
                 }
             }
             // Standby never needs profile, IPv4 or wake repairs on a vendor-owned card.
-            let passive = !ours && crate::card_catalog::is_ax203_ma(&c.instance_id);
+            let passive = !ours && crate::card_catalog::supported_pci(&c.instance_id);
             let hw = self.hw.clone();
             let inner = self.inner.clone();
             let task = self.hw.background(Box::new(move || {

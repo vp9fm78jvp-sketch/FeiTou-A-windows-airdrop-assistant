@@ -20,7 +20,7 @@ struct Children {
     awdl: Option<DaemonChild>,
 }
 pub struct WindowsHardwareBackend {
-    plugins: Vec<AdapterProfile>,
+    install: crate::installation::Installation,
     data: PathBuf,
     root: PathBuf,
     dns: StationDns,
@@ -34,10 +34,10 @@ fn block<T>(f: impl std::future::Future<Output = T>) -> T {
     tokio::runtime::Handle::current().block_on(f)
 }
 impl WindowsHardwareBackend {
-    pub fn new(data: PathBuf, plugins: Vec<AdapterProfile>) -> Self {
+    pub fn new(data: PathBuf, install: crate::installation::Installation) -> Self {
         let (sender, receiver) = mpsc::sync_channel(4096);
         Self {
-            plugins,
+            install,
             data,
             root: std::env::current_exe()
                 .unwrap()
@@ -84,6 +84,18 @@ impl WindowsHardwareBackend {
         .map_err(|e| format!("{}: {e}", exe.display()))
     }
     fn bind(&self, c: &CardInfo, inf: &Path, proxy: bool) -> Result<()> {
+        if !self.install.matches(&c.instance_id) || !self.install.unique()
+            || self.find(Some(&c.instance_id)).is_none_or(|observed| {
+                observed.hardware_id != c.hardware_id ||
+                if proxy {
+                    !observed.started || observed.problem != 0 || !card::is_vendor_driver(&observed)
+                        || !observed.inf_path.eq_ignore_ascii_case(&c.inf_path)
+                } else {
+                    !card::bound_to_proxy(&observed)
+                }
+            }) {
+            return Err("Installed Wi-Fi adapter or driver changed; binding canceled".into());
+        }
         if card::pending_bind(&c.hardware_id).is_some() {
             return Err("driver bind pending".into());
         }
@@ -171,14 +183,12 @@ impl HardwareBackend for WindowsHardwareBackend {
         }
     }
     fn find(&self, id: Option<&str>) -> Option<CardInfo> {
-        card::find_with_plugins(id, &self.plugins)
+        self.install.find(id)
     }
     fn candidates(&self) -> Vec<CardCandidate> {
         card::candidates()
     }
-    fn manual(&self, hw: &str, model: &str) {
-        card::set_manual_selection(hw, model)
-    }
+    fn manual(&self, _: &str, _: &str) {}
     fn native(&self, c: &CardInfo) -> Native {
         let id = c.network_interface_id;
         let current = id.and_then(|i| {
@@ -201,6 +211,10 @@ impl HardwareBackend for WindowsHardwareBackend {
         wlan::wired_up()
     }
     fn backup(&self, c: &CardInfo) -> Result<()> {
+        if !self.install.matches(&c.instance_id) || !self.install.unique() ||
+            !card::is_vendor_driver(c) || !c.started || c.problem != 0 {
+            return Err("Installed Wi-Fi adapter is not ready".into());
+        }
         if let Some(id) = c.network_interface_id {
             if wlan::interfaces().iter().any(|i| i.0 == id) {
                 wlan_backup::restore(&self.data, id, &c.instance_id, None, &|| false)
@@ -247,7 +261,9 @@ impl HardwareBackend for WindowsHardwareBackend {
         self.bind(c, &p, false)
     }
     fn restart(&self, c: &CardInfo) -> bool {
-        card::pending_bind(&c.hardware_id).is_none()
+        self.install.matches(&c.instance_id)
+            && self.install.unique()
+            && card::pending_bind(&c.hardware_id).is_none()
             && card::restart(&c.instance_id).unwrap_or(false)
     }
     fn restore(
@@ -326,10 +342,14 @@ impl HardwareBackend for WindowsHardwareBackend {
         }
     }
     fn radio(&self, l: RadioLaunch, g: u64) -> Result<()> {
-        let exe = l
-            .exe_path
-            .map(PathBuf::from)
-            .unwrap_or_else(|| self.root.join("radio").join(l.exe_name));
+        let Some(current) = self.find(None) else {
+            return Err("Installed adapter no longer present".into());
+        };
+        if !self.install.unique() || !card::taken_by_our_proxy(&current)
+            || l.exe_path.is_some() || l.exe_name != radio_backends::chip_exe_name(current.profile.chip) {
+            return Err("Inconsistent adapter or radio executable".into());
+        }
+        let exe = self.root.join("radio").join(l.exe_name);
         self.scanning.store(false, Ordering::Release);
         self.children.lock().unwrap_or_else(|e| e.into_inner()).radio = Some(self.spawn(&exe, l.args, g, true)?);
         Ok(())

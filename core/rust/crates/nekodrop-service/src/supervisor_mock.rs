@@ -1046,7 +1046,7 @@ fn control_contract() {
     assert_eq!(reply[0], json!({"event":"card-manual","error":""}));
     assert_eq!(s.snapshot()["manualModel"], "mt7922");
     let snapshot = s.snapshot();
-    let expected="event feiTouAX203 radio mode modeChanging stationRetained effectiveMode channel country fastUnlock coexPlan pinChannel highThroughput dataPlaneAccel stationWifi6 supportedOptions keepWindowsMac quickReleaseOnDemand idleSeconds card manualCard manualModel wifi stationTapId detail deaf ssid scanning wifiError concurrentFallback networks known radioGeneration peerHint rxAwdl rxAddressed awdlUnicast";
+    let expected="event feiTouReady feiTouAX203 radio mode modeChanging stationRetained effectiveMode channel country fastUnlock coexPlan pinChannel highThroughput dataPlaneAccel stationWifi6 supportedOptions keepWindowsMac quickReleaseOnDemand idleSeconds card manualCard manualModel wifi stationTapId detail deaf ssid scanning wifiError concurrentFallback networks known radioGeneration peerHint rxAwdl rxAddressed awdlUnicast";
     for key in ["radioGeneration","peerHint","rxAwdl","rxAddressed","awdlUnicast"] {
         assert!(snapshot[key].is_u64(), "{key}");
     }
@@ -1099,7 +1099,56 @@ fn sleep_and_wake() {
     s.tick(t + sec(1));
     assert!(!h.state().ops[quiet..].iter().any(|o| o == "kill"));
 }
+#[cfg_attr(test, test)]
+fn pci_sessions_are_explicit_and_reversible() {
+    let mut tested = 0;
+    let mut backends = HashSet::new();
+    for profile in builtin_profiles() {
+        if profile.bus != crate::card_catalog::RadioBusKind::Pci || !profile.active {
+            continue;
+        }
+        let mut hw = MockHardwareBackend::new(profile.chip);
+        hw.instance_id = format!(r"{}&SUBSYS_00948086&REV_20\3&1", profile.hardware_id());
+        hw.profile = crate::card_catalog::match_active(&hw.instance_id).unwrap();
+        let engine = radio_backends::chip_exe_name(hw.profile.chip);
+        backends.insert(engine);
+        let h = Arc::new(hw);
+        let cfg = ServiceConfig { mode: NetMode::Concurrent, ..Default::default() };
+        let s = Supervisor::with_backend(cfg, &RadioPluginHost::default(), h.clone());
+        let t = Instant::now();
+        s.boot();
+        s.tick(t);
+        let snap = s.client_snapshot();
+        assert_eq!(snap["feiTouReady"],true);
+        assert_eq!(snap["feiTouAX203"],false);
+        assert_eq!(snap["mode"],"off");
+        s.dispatch(1,&json!({"do":"client-open"}),t);
+        s.dispatch(1,&json!({"do":"mode","mode":"concurrent"}),t);
+        s.dispatch(1,&json!({"do":"wake","fromBle":true}),t);
+        s.tick(t + sec(1));
+        assert!(!h.state().ops.iter().any(|s| matches!(s.as_str(),
+            "proxy" | "restore-wlan" | "sync-wake" | "restore-ipv4" | "connect-default" | "restore-radio")));
+        s.dispatch(1,&json!({"do":"mode","mode":"ondemand"}),t + sec(2));
+        s.tick(t + sec(2));
+        h.line("ready on channel 6");
+        s.tick(t + sec(3));
+        assert_eq!(s.snapshot()["mode"],"ondemand");
+        assert_eq!(h.state().saved_mode,Some(NetMode::Off));
+        assert!(h.state().proxy);
+        assert!(h.state().radio);
+        s.on_client_disconnect(1);
+        s.tick(t + sec(4));
+        assert!(!h.state().proxy);
+        assert!(!h.state().radio);
+        assert_eq!(s.snapshot()["mode"],"off");
+        h.ordered(&["backup","proxy","radio","vendor"]);
+        tested += 1;
+    }
+    assert_eq!(tested,35);
+    assert_eq!(backends.len(),5);
+}
 pub fn selftest() {
+    pci_sessions_are_explicit_and_reversible();
     ax203_vendor_idle_no_restore();
     ax203_ma_manual_session();
     ax203_ma_first_unicast();

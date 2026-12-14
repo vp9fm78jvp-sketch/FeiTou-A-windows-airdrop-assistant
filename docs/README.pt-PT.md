@@ -1,11 +1,11 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2.2 · AirDrop para Windows
+# FeiTou 1.3.1 · AirDrop para Windows
 
 Partilhe ficheiros, fotografias, vídeos e texto entre o computador e o iPhone. No telefone, use **Partilhar → AirDrop**. Não precisa de ler códigos QR, abrir uma página web ou instalar outra aplicação no iPhone.
 
 > [!WARNING]
-> Este cliente de terceiros é experimental. A validação com um iPhone real ainda está por concluir. Destina-se ao **Windows 11 x64 num Lenovo 83D2 com uma variante específica do Intel AX203**. A ativação do AirDrop muda temporariamente o controlador. **O Wi-Fi, o Clash Party, o Ambiente de Trabalho Remoto e as transferências de ficheiros podem sofrer interrupções.** Leia o [aviso de instalação](../installer/Notice.pt-PT.txt) antes de continuar.
+> Este cliente de terceiros é experimental. A validação com um iPhone real ainda está por concluir. Requer o **Windows 11 x64** e um adaptador Wi-Fi PCI compatível da Intel, Realtek ou MediaTek. A ativação do AirDrop muda temporariamente o controlador. **O Wi-Fi, o Clash Party, o Ambiente de Trabalho Remoto e as transferências de ficheiros podem sofrer interrupções.** Leia o [aviso de instalação](../installer/Notice.pt-PT.txt) antes de continuar.
 
 <p align="center">
   <img src="idle.pt-PT.png" width="45%" alt="FeiTou em espera" />
@@ -18,11 +18,11 @@ Partilhe ficheiros, fotografias, vídeos e texto entre o computador e o iPhone. 
 
 Abra o menu com o ícone do globo no canto superior direito e escolha um dos dez idiomas. A alteração é imediata e fica guardada na sua conta do Windows. No primeiro arranque, o FeiTou usa o idioma de apresentação do Windows ou o inglês, se o idioma não estiver disponível. O instalador tem um seletor independente. O nome do computador apresentado no iPhone mantém-se.
 
-## Usar a nova interface com o FeiTou já instalado
+## Verificação de compatibilidade integrada e atualização
 
-Termine a sessão de transferência e clique em **Sair do FeiTou** no canto inferior direito da janela anterior. Se fechar apenas a janela, o FeiTou mantém-se ativo na área de notificação. Abra `FeiTou-1.2.2-Desktop.exe` para usar a nova interface sem reinstalar a aplicação.
+O programa de instalação verifica automaticamente o computador sem instalar controladores nem alterar a ligação Wi-Fi durante a verificação. Selecione **Copiar resultados** ou **Repetir**. Após a instalação, selecione **Verificar** na janela principal do FeiTou. Não é necessária outra ferramenta.
 
-A interface usa o serviço sem fios, o motor de transferência e o controlador já instalados. As funcionalidades do serviço dependem da versão instalada. Para atualizar o serviço, desinstale a versão anterior nas Definições do Windows e execute o instalador completo. Só a aplicação instalada permite o arranque automático ao iniciar sessão.
+Para atualizar, termine a sessão de transferência e clique em **Sair do FeiTou** no canto inferior direito da janela anterior. Se fechar apenas a janela, o FeiTou mantém-se ativo na área de notificação. Desinstale a versão anterior nas Definições do Windows e execute o programa de instalação completo da nova versão.
 
 ## Do iPhone para o computador
 
@@ -57,7 +57,7 @@ Não é possível retomar uma transferência interrompida noutra sessão. Verifi
 
 ## Instalação e recuperação do Wi-Fi
 
-- A instalação exige permissões de administrador. Mantenha as verificações do modelo, do identificador de hardware do adaptador e do controlador Intel.
+- A instalação exige permissões de administrador. O programa de instalação deteta automaticamente os adaptadores Wi-Fi com base em 35 identificadores PCI. A compatibilidade depende também do controlador, do firmware e, em alguns modelos, do identificador do subsistema. A instalação é interrompida se não houver correspondências ou se houver vários candidatos. Os adaptadores Wi-Fi USB não são suportados.
 - O instalador cria um certificado de assinatura de código, adiciona o certificado público aos arquivos locais de autoridades de certificação de raiz fidedignas e fabricantes fidedignos e elimina a chave privada após a assinatura. Instala também o controlador proxy WinAWDL, um serviço de sistema de arranque automático e duas regras de entrada da firewall restritas ao processo de receção e a endereços IPv6 de ligação local.
 - Em espera, o Windows controla o adaptador e o iPhone não deteta o computador. Ao fechar a janela, o FeiTou fica na área de notificação. A aplicação tenta devolver o controlo ao Windows cerca de 5 segundos após a transferência ou ao fim de 4 minutos de inatividade. Para o fazer mais cedo, clique em **Parar e repor o Wi-Fi**.
 - Se o Wi-Fi não voltar, saia do FeiTou e execute **FeiTou · Recuperação de emergência do Wi-Fi** no menu Iniciar. Esta ação desativa o serviço. Para desinstalar, abra «Aplicações instaladas» nas Definições do Windows.

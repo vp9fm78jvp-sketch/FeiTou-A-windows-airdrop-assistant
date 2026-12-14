@@ -717,6 +717,14 @@ pub fn match_active(instance_id: &str) -> Option<AdapterProfile> {
     classify_instance_id(instance_id).filter(|p| p.active)
 }
 
+/// Only built-in PCI profiles with the packaged register proxy can be used
+/// for a manually started FeiTou session. Preserve all subsystem checks.
+pub fn supported_pci(instance_id: &str) -> bool {
+    match_active(instance_id).is_some_and(|p| {
+        p.bus == RadioBus::Pci && p.plugin_id.is_none() && p.proxy_inf_name == PROXY_INF
+    })
+}
+
 /// Matches a slice of profiles by `(bus, vid, pid)` while enforcing the E440 GF subsystem gate.
 pub fn match_profile<'a>(
     profiles: &'a [AdapterProfile],

@@ -1,11 +1,11 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2.2 · AirDrop for Windows
+# FeiTou 1.3.1 · AirDrop for Windows
 
 Share files, photos, videos and text between Windows and an iPhone. On the phone, use **Share → AirDrop**. No QR code, website or extra iPhone app is required.
 
 > [!WARNING]
-> This is an experimental third-party client. Transfers with a real iPhone have yet to be verified. It targets **Windows 11 x64 on the Lenovo 83D2 with a specific Intel AX203 adapter**. Starting AirDrop temporarily switches the wireless driver. **Wi-Fi, Clash Party, downloads or Remote Desktop may disconnect.** Review the [installation notice](../installer/Notice.en.txt) before installing.
+> This is an experimental third-party client. Transfers with a real iPhone have yet to be verified. It requires **Windows 11 x64** and a compatible Intel, Realtek or MediaTek PCI Wi-Fi adapter. Starting AirDrop temporarily switches the wireless driver. **Wi-Fi, Clash Party, downloads or Remote Desktop may disconnect.** Review the [installation notice](../installer/Notice.en.txt) before installing.
 
 <p align="center">
   <img src="idle.en.png" width="45%" alt="FeiTou in standby" />
@@ -18,11 +18,11 @@ Share files, photos, videos and text between Windows and an iPhone. On the phone
 
 Open the globe menu in the upper right to switch instantly between the ten languages listed above. FeiTou remembers your choice for your Windows account. On first launch it uses the Windows display language, falling back to English if unavailable. Setup has its own language selector. Changing the interface language keeps the PC name shown on your iPhone unchanged.
 
-## Use the new interface with an existing installation
+## Built-in compatibility check and upgrades
 
-End the transfer session and click **Quit FeiTou** at the bottom right of the old window. Closing the window only sends it to the tray. Open `FeiTou-1.2.2-Desktop.exe` to use the new interface without reinstalling.
+Setup checks this PC automatically without installing drivers or switching Wi-Fi during the check. Choose **Copy results** or **Check again**. After installation, select **Check device** in the main FeiTou window. No separate tool is needed.
 
-The new interface uses the installed wireless service, transfer engine and driver. Available service features depend on the installed version. To upgrade the service, uninstall the old version in Windows Settings and run the full installer. Only the installed app offers a start-at-sign-in option.
+To upgrade, end the transfer session and click **Quit FeiTou** at the bottom right of the old window. Closing the window only sends it to the tray. Uninstall the old version in Windows Settings and run the new full installer.
 
 ## Send from iPhone to PC
 
@@ -57,7 +57,7 @@ Transfers cannot resume across sessions. Check which files were saved before ret
 
 ## Installation and Wi-Fi recovery
 
-- Setup checks the PC model, adapter hardware ID and Intel driver. Keep these checks enabled. Administrator privileges are required.
+- Setup requires administrator privileges. It automatically checks the Wi-Fi adapter against 35 PCI hardware IDs. Compatibility also depends on the subsystem ID for some cards, the driver and the firmware. Setup stops if it finds no matching adapter or multiple candidates. USB Wi-Fi adapters are unsupported.
 - Setup creates a local code signing certificate and adds its public certificate to the computer’s Trusted Root Certification Authorities and Trusted Publishers stores. It deletes the private key after signing. Setup also adds the WinAWDL proxy driver, an automatic Local System service and two inbound firewall rules restricted to the receiver and IPv6 link-local sources.
 - In standby, Windows controls the adapter and the iPhone cannot discover the PC. Closing the window sends FeiTou to the tray. FeiTou tries to return the adapter about 5 seconds after a transfer or 4 minutes after inactivity. To release it sooner, click **Stop and restore Wi-Fi**.
 - If Wi-Fi stays offline, quit FeiTou and run **FeiTou · Emergency Wi-Fi recovery** from Start. This disables the service. To uninstall, open **Installed apps** in Windows Settings.

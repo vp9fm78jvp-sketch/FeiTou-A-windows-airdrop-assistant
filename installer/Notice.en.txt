@@ -1,4 +1,8 @@
-﻿FeiTou 1.2.2 · Experimental build for Lenovo 83D2 / Intel AX203
+﻿FeiTou 1.3.1 · Automatic adapter detection (experimental)
+
+Requires Windows 11 x64. Setup uses hardware IDs to detect supported Intel, Realtek and MediaTek PCI Wi-Fi adapters. It can proceed only if it finds exactly one supported adapter with a compatible driver and firmware.
+
+Setup includes a compatibility check. You can copy the results or run the check again. After installation, select “Check device” in the main FeiTou window. No separate tool is needed.
 
 Use AirDrop on your iPhone without installing an app or scanning a QR code. FeiTou is a third-party Windows client. It has not been tested with a real iPhone. Some transfers or iOS versions may not work.
 
@@ -6,7 +10,7 @@ Review these system changes before installing.
 
 • Setup installs FeiTou in the FeiTou folder under Program Files. It creates a code signing certificate solely to sign the local driver, adds the public certificate to the computer’s Trusted Root Certification Authorities and Trusted Publishers stores, then deletes the private key after signing.
 • Setup adds the WinAWDL proxy driver to the Windows driver store and registers NekoDropService as an automatic service running under Local System. AirDrop starts off. Two inbound firewall rules allow the receiver to accept traffic only from IPv6 link-local addresses. Setup leaves Clash Party settings unchanged.
-• This PC has one Wi-Fi adapter. Opening FeiTou or leaving it idle in the system tray keeps Windows in control. Turning on AirDrop temporarily switches drivers and may interrupt Wi-Fi, proxy connections, Remote Desktop or downloads. FeiTou tries to return the adapter to Windows after a transfer or an idle timeout. You may need to reconnect or restart the PC.
+• Windows keeps control of the adapter when you open FeiTou or leave it idle in the system tray. Turning on AirDrop temporarily switches drivers and may interrupt Wi-Fi, proxy connections, Remote Desktop or downloads. FeiTou tries to return the adapter to Windows after a transfer or an idle timeout. You may need to reconnect or restart the PC.
 • If Wi-Fi does not return, exit FeiTou and run “FeiTou · Emergency Wi-Fi recovery” from Start. This disables the transfer service. To uninstall, open Installed apps in Windows Settings. Received files and network backups are kept.
 
 The app window stays closed after installation. Try one photo first. Accept only transfers you initiated or verified.

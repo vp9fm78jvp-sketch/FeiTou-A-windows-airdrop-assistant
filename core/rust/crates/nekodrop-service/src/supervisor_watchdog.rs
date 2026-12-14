@@ -72,7 +72,7 @@ impl SupervisorInner {
             }
             // awdld starts its cumulative counter at zero. Its first report
             // can already include a connection. Multicast discovery alone
-            // must never extend a manual AX203 Ma session.
+            // must never extend a manual FeiTou session.
             if v > 0 && self.rt.quick.is_none() {
                 if let Some(session) = self.rt.session.as_mut().filter(|s| {
                     s.prepare_until.is_none() && s.transfers.is_empty()
@@ -97,7 +97,7 @@ impl SupervisorInner {
         self.state = RadioState::Error;
         self.detail = detail;
         self.mode_changing = false;
-        if self.rt.ax203_ma {
+        if self.rt.manual_only {
             self.note(format!("{}; ending manual session", self.detail));
             self.rt.hold = true;
             self.stop()
@@ -150,7 +150,7 @@ impl SupervisorInner {
         if self.state == RadioState::Off || at < self.started_at + seconds(5) {
             return false;
         }
-        if self.rt.ax203_ma || self.rt.retained {
+        if self.rt.manual_only || self.rt.retained {
             self.stop()
         } else {
             self.rt.retries = 0;
@@ -233,10 +233,10 @@ impl SupervisorInner {
             self.scanning = false;
             self.rt.rows.clear()
         }
-        if !self.rt.ax203_ma && !self.visible_panels.is_empty() {
+        if !self.rt.manual_only && !self.visible_panels.is_empty() {
             self.last_use = now
         }
-        let quick = (self.rt.ax203_ma || self.config.quick_release_ondemand)
+        let quick = (self.rt.manual_only || self.config.quick_release_ondemand)
             && self.rt.quick.is_some_and(|t| now >= t);
         let last_use = if let Some(session) = &self.rt.session {
             // Preparation suppresses idle hand-back and automatic moves.
@@ -284,7 +284,7 @@ impl SupervisorInner {
                 // A single peer hint on channel 6 used to restart the radio
                 // after 10 s, sometimes immediately after a long standby.
                 // Wait from Ready, not from the beginning of driver binding.
-                let settled = !self.rt.ax203_ma
+                let settled = !self.rt.manual_only
                     || self.channel != 6
                     || (self.rt.session.as_ref().and_then(|s| s.radio_ready)
                         .is_some_and(|ready| age(now, ready) >= seconds(20))
@@ -379,13 +379,13 @@ impl Supervisor {
                     // Keep the hint observable during a fixed channel-6 retry.
                     // Only an explicit return to automatic mode may follow it.
                     if (s.config.pin_channel == 0 && !s.rt.avoid5)
-                        || (s.rt.ax203_ma && s.config.pin_channel == 6)
+                        || (s.rt.manual_only && s.config.pin_channel == 6)
                     {
                         if s.rt.peer.is_none_or(|p| p.0 != ch) {
                             s.rt.peer = Some((ch, now));
                             changed = true;
                         }
-                        if !s.rt.ax203_ma && s.channel == ch {
+                        if !s.rt.manual_only && s.channel == ch {
                             s.config.peer_channel = ch;
                             save = true
                         }
@@ -593,7 +593,7 @@ impl Supervisor {
                     s.awdl_line(&output.line, now);
                     // Multiple host-directed data frames from this generation,
                     // not a broadcast, a channel hint, or a lone stray frame.
-                    if s.rt.ax203_ma
+                    if s.rt.manual_only
                         && s.state == RadioState::On
                         && s.config.pin_channel == 0
                         && matches!(s.channel, 44 | 149)
@@ -693,7 +693,7 @@ impl Supervisor {
             let mut s = self.lock();
             if s.rt.epoch == epoch {
                 if work == Some(Work::Return) {
-                    if s.rt.ax203_ma {
+                    if s.rt.manual_only {
                         s.stop();
                     }
                     s.rt.proxy_ready = false;

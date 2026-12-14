@@ -46,3 +46,7 @@ __pycache__/
 *.pyc
 Thumbs.db
 .DS_Store
+
+# Generated checker profile list and local validation captures
+/check/radios.txt
+/check/*.png
