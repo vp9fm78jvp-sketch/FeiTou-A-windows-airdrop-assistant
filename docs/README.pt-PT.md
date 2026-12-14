@@ -1,6 +1,6 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2 · AirDrop para Windows
+# FeiTou 1.2.1 · AirDrop para Windows
 
 Partilhe ficheiros, fotografias, vídeos e texto entre o computador e o iPhone. No telefone, use **Partilhar → AirDrop**. Não precisa de ler códigos QR, abrir uma página web ou instalar outra aplicação no iPhone.
 
@@ -18,6 +18,12 @@ Partilhe ficheiros, fotografias, vídeos e texto entre o computador e o iPhone. 
 
 Abra o menu com o ícone do globo no canto superior direito e escolha um dos dez idiomas. A alteração é imediata e fica guardada na sua conta do Windows. No primeiro arranque, o FeiTou usa o idioma de apresentação do Windows ou o inglês, se o idioma não estiver disponível. O instalador tem um seletor independente. O nome do computador apresentado no iPhone mantém-se.
 
+## Usar a nova interface com o FeiTou já instalado
+
+Termine a sessão de transferência e clique em **Sair do FeiTou** no canto inferior direito da janela anterior. Se fechar apenas a janela, o FeiTou mantém-se ativo na área de notificação. Abra `FeiTou-1.2.1-Desktop.exe` para usar a nova interface sem reinstalar a aplicação.
+
+A interface usa o serviço sem fios, o motor de transferência e o controlador já instalados. As funcionalidades do serviço dependem da versão instalada. Para atualizar o serviço, desinstale a versão anterior nas Definições do Windows e execute o instalador completo. Só a aplicação instalada permite o arranque automático ao iniciar sessão.
+
 ## Do iPhone para o computador
 
 1. Ative o Wi-Fi e o Bluetooth nos dois dispositivos. Desative o Hotspot pessoal. No FeiTou, clique em **Ativar AirDrop** e aguarde até aparecer **Pronto a receber**.
@@ -26,7 +32,9 @@ Abra o menu com o ícone do globo no canto superior direito e escolha um dos dez
 
 ## Do computador para o iPhone
 
-No iPhone, permita a receção por AirDrop de **Todas as pessoas durante 10 minutos** e mantenha o ecrã ligado. O FeiTou só procura dispositivos próximos quando clica em **Ativar AirDrop**. Não é preciso escolher os ficheiros antes da pesquisa. Arraste ficheiros para o FeiTou ou cole texto ou uma ligação. Escolha o iPhone e clique em **Enviar**. Aceite a transferência no iPhone. O texto simples é enviado num ficheiro UTF-8.
+1. No iPhone, permita a receção por AirDrop de **Todas as pessoas durante 10 minutos** e mantenha o ecrã ligado. No computador, clique em **Ativar AirDrop**. Pode pesquisar antes de escolher ficheiros.
+2. Em **Enviar para o iPhone**, a secção **Dispositivos de destino** está sempre visível. **Clique no nome do seu iPhone**, mesmo que seja o único dispositivo da lista. Se não aparecer, clique em **Atualizar**.
+3. Arraste ficheiros para o FeiTou ou cole texto ou uma ligação. Clique em **Enviar** e aceite a transferência no iPhone. O texto simples é enviado num ficheiro UTF-8.
 
 O FeiTou não suporta autenticação com a conta Apple, o modo «Só contactos» nem códigos do AirDrop. Consulte o [guia da Apple](https://support.apple.com/119857) para configurar o iPhone.
 

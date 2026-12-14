@@ -17,7 +17,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
 using Map=System.Collections.Generic.Dictionary<string,object>;
-[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyVersion("1.2.1.0")]
 [assembly:AssemblyProduct("飞投 · AirDrop for AX203")]
 [assembly:AssemblyTitle("飞投")]
 
@@ -51,7 +51,11 @@ internal sealed partial class Desktop {
     T Ui<T>(string n) where T:FrameworkElement => (T)w.FindName(n);
     Button Btn(string id)=>Ui<Button>(id);
     TextBox Editor=>Ui<TextBox>("Editor");
-    ComboBox Devices=>Ui<ComboBox>("Devices");
+    ListBox Devices=>Ui<ListBox>("Devices");
+    bool updatingPeers,recipientLeft,lookingToSend;
+    bool CanList=>phase==Phase.Active&&ready&&radioOn&&!finished;
+    bool HasRecipient=>Devices.SelectedItem is KeyValuePair<string,string> row&&peers.ContainsKey(row.Key);
+    bool CanSend=>CanList&&!paused&&!Busy&&HasContent&&HasRecipient;
     void Visible(string n,bool value){Ui<FrameworkElement>(n).Visibility=value?Visibility.Visible:Visibility.Collapsed;}
 
     void Click(string key,Action a){Btn(key).Click+=(s,e)=>Guard(a);}
@@ -84,25 +88,36 @@ internal sealed partial class Desktop {
         Btn("Folder").ToolTip=folder;
         Click("Toggle",()=>{if(phase==Phase.Idle)Begin(false);else if(!Busy||Confirm(L("stopAsk")))Stop(false);});
         Click("Retry",()=>{if(phase==Phase.Idle)Begin(!compat);else if(!Busy && Confirm(L(compat?"autoRetryAsk":"retryAsk")) && !Busy && !finished && phase==Phase.Active)Stop(true);});
-        Click("Rescan",Rescan);
+        Click("Rescan",()=>{
+            if(phase==Phase.Idle)Begin(false,true);
+            else Rescan();
+        });
         Click("Folder",()=>{Directory.CreateDirectory(folder);Process.Start(new ProcessStartInfo("explorer.exe",Wire.Arg(folder)){UseShellExecute=true});});
         Click("Allow",()=>Respond(true));Click("Deny",()=>Respond(false));
         Click("Pick",()=>{var dlg=new OpenFileDialog{Multiselect=true,Title=L("pickTitle"),CheckFileExists=true};if(dlg.ShowDialog(w)==true)Choose(dlg.FileNames);});
-        Click("Clear",()=>Choose(new string[0]));Click("Send",SendNow);
+        Click("Clear",()=>{if(Choose(new string[0]))Result(T("tip"),T("network"));});Click("Send",SendNow);
         Click("Copy",()=>{if(!string.IsNullOrEmpty(copyValue)){Clipboard.SetText(copyValue);copyKey="copied";Btn("Copy").Content=L(copyKey);}});
         Click("Quit",Quit);
         Click("Help",()=>Prompt(w,L("helpTitle"),L("helpText",name,Path.Combine(data,"session.log")),false));
         Editor.TextChanged+=(s,e)=>Refresh();
-        Devices.SelectionChanged+=(s,e)=>Refresh();
-        w.PreviewDragOver+=(s,e)=>{e.Effects=e.Data.GetDataPresent(DataFormats.FileDrop)&&!Busy?DragDropEffects.Copy:DragDropEffects.None;e.Handled=e.Data.GetDataPresent(DataFormats.FileDrop);};
-        w.PreviewDrop+=(s,e)=>{if(!Busy&&e.Data.GetDataPresent(DataFormats.FileDrop)){e.Handled=true;Guard(()=>Choose((string[])e.Data.GetData(DataFormats.FileDrop)));}};
+        Devices.SelectionChanged+=(s,e)=>{
+            if(updatingPeers)return;
+            if(HasRecipient){recipientLeft=false;lookingToSend=true;}
+            Refresh();
+        };
+        AttachDropHandlers();
         w.Closing+=(s,e)=>{if(!exiting&&!testing){e.Cancel=true;w.Hide();Alert(phase==Phase.Idle?T("trayIdle"):T("trayActive"));}};
         var login=Ui<CheckBox>("AtLogin");
+#if COMPANION
+        login.Visibility=Visibility.Collapsed;
+#endif
         if(!test){
+#if !COMPANION
             using(var k=Registry.CurrentUser.OpenSubKey(RunPath))login.IsChecked=k?.GetValue(AutoKey)!=null;
             login.Click+=(s,e)=>{try{using(var k=Registry.CurrentUser.CreateSubKey(RunPath)){
                 if(login.IsChecked==true)k.SetValue(AutoKey,Wire.Arg(Assembly.GetExecutingAssembly().Location)+" --tray");else k.DeleteValue(AutoKey,false);
             }}catch{login.IsChecked=login.IsChecked!=true;Result(T("loginFail"),T("permissions"));}};
+#endif
             tray=new Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),Text=L("app"),Visible=true};
             var menu=new Forms.ContextMenuStrip();
             menu.Items.Add(L("open"),null,(s,e)=>Show());menu.Items.Add(L("quit"),null,(s,e)=>Quit());
@@ -115,25 +130,28 @@ internal sealed partial class Desktop {
     bool Confirm(string msg)=>Prompt(w,L("app"),msg,true);
     void Quit(){
         if(Busy&&!Confirm(L("quitAsk")))return;
-        exiting=true;timer.Stop();CloseTransport();if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;}Application.Current.Shutdown();
+        exiting=true;timer.Stop();CloseTransport();ReleaseStaged();if(tray!=null){tray.Visible=false;tray.Dispose();tray=null;}Application.Current.Shutdown();
     }
-    void Choose(string[] paths){
-        if(Busy)return;
-        if(paths.Any(x=>!File.Exists(x)||x.StartsWith(@"\\"))) {Result(T("localOnly"),T("noFolders"));return;}
+    bool Choose(string[] paths,string staged=null){
+        if(Busy)return false;
+        if(paths.Any(x=>!IsLocalFile(x))) {Result(T("localOnly"),T("noFolders"));return false;}
+        ReleaseStaged();stagedFolder=staged;
         selected=paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        Set("Names",selected.Length==0?(Phrase)"":Phrase.Join(T("files",selected.Length),"  ·  ",Safe(Path.GetFileName(selected[0])),selected.Length>1?" …":""));Refresh();
+        Set("Names",selected.Length==0?(Phrase)"":Phrase.Join(T("files",selected.Length),"  ·  ",Safe(Path.GetFileName(selected[0])),selected.Length>1?" …":""));
+        Ui<TextBlock>("Names").ToolTip=selected.Length==0?null:String.Join("\n",selected.Take(15).Select(p=>Safe(Path.GetFileName(p))));
+        Refresh();return true;
     }
     void Refresh(){
         Visible("Outgoing",receiving==null);Visible("Selection",selected.Length>0);Visible("Editor",selected.Length==0);
         Visible("Placeholder",selected.Length==0&&Editor.Text.Length==0);
         Btn("Pick").IsEnabled=Btn("Clear").IsEnabled=Editor.IsEnabled=!Busy;
-        bool canLook=phase==Phase.Active&&ready&&!finished;
-        Visible("Rescan",phase==Phase.Active&&(ready||mdnsFailed)&&!Busy&&!finished);
-        Btn("Rescan").IsEnabled=CanRescan;
-        bool showPeers=canLook&&peers.Count>0;
-        Visible("Devices",showPeers);Visible("Scan",!showPeers);
+        Btn("Rescan").IsEnabled=phase==Phase.Idle||CanRescan;
+        bool showPeers=CanList&&peers.Count>0;
+        Visible("Devices",showPeers);Visible("DeviceEmpty",!showPeers);
+        Devices.IsEnabled=showPeers&&!Busy&&!paused;
         RenderActions();
-        Btn("Send").IsEnabled=sending!=null||(showPeers&&HasContent&&Devices.SelectedIndex>=0&&!Busy&&radioOn&&!paused);
+        Btn("Send").IsEnabled=sending!=null||CanSend;
+        WaitForPeer();
 
         Btn("Toggle").IsEnabled=phase!=Phase.Ending;
 
@@ -143,11 +161,21 @@ internal sealed partial class Desktop {
     bool retryHint;
     void UpdatePeers(){
         var old=Devices.SelectedItem is KeyValuePair<string,string> kv?kv.Key:null;
-        Devices.ItemsSource=peers.ToArray();Devices.SelectedIndex=peers.Count==0?-1:Math.Max(0,peers.Keys.ToList().IndexOf(old));Refresh();
+        // A new nearby phone must never silently replace the chosen destination.
+        var rows=peers.ToArray();
+        int next=old==null?-1:Array.FindIndex(rows,item=>item.Key==old);
+        if(old!=null&&next<0&&CanList&&!Busy)recipientLeft=true;
+        updatingPeers=true;
+        try{
+            Devices.ItemsSource=rows;
+            Devices.SelectedIndex=next;
+        }finally{updatingPeers=false;}
+        Refresh();
     }
     void Change(Phase p){phase=p;entered=Now;Trace("state "+p);Refresh();}
-    void Begin(bool fallback){
+    void Begin(bool fallback,bool fromPicker=false){
         if(phase!=Phase.Idle||!Confirm(L("enableAsk",L(fallback?"compat":"airdrop"))))return;
+        lookingToSend=fromPicker;
         retryHint=false;compat=fallback;restarting=false;OpenControl();
     }
     void OpenControl(){
@@ -213,6 +241,7 @@ internal sealed partial class Desktop {
         ShutdownEngine();owned=false;
     }
     void Reset(){
+        recipientLeft=lookingToSend=false;
         ready=answered=finished=false;receiving=sending=null;peers.Clear();HideOffer();Visible("Bar",false);Change(Phase.Idle);UpdatePeers();Set("Channel","Intel AX203");
     }
     void Returned(){
@@ -227,8 +256,15 @@ internal sealed partial class Desktop {
         Result(T("troubleshooting"),wasActive?T("recoverTip"):T("installTip"));
     }
     void WaitForPeer(){
-        if(Busy||finished||!ready||firstContact||mdnsFailed||paused||phase!=Phase.Active)return;
-        Status(compat?T("readyCompat"):T("ready"),T("select",name),reopened?T("reselectPC"):T("share"),true);
+        if(Busy||!CanList||firstContact||mdnsFailed||paused)return;
+        Phrase label=compat?T("readyCompat"):T("ready");
+        if(HasRecipient){
+            var target=(KeyValuePair<string,string>)Devices.SelectedItem;
+            Status(label,HasContent?T("sendReady"):T("phoneReady",target.Value),T(HasContent?"sendHow":"pickPayload"),true);
+        }else if(HasContent||lookingToSend){
+            Status(label,peers.Count==0?T(slowSearch?"nothingYet":"discovering"):T("choosePhone"),
+                T(peers.Count>0&&HasContent?"tapPhone":"phoneSetup"),true);
+        }else Status(label,T("select",name),reopened?T("reselectPC"):T("share"),true);
     }
     void Tick(){
         if(phase==Phase.Idle)return;
@@ -271,8 +307,9 @@ internal sealed partial class Desktop {
         Status(error?T("unfinished"):T("complete"),title,T("willRestore"),!error);
         Alert(title);Refresh();Ctrl(new {@do="transfer-done"});
     }
+    object testCommand;
     bool Command(object cmd){
-        if(testing)return true;
+        if(testing){testCommand=cmd;return true;}
         try{engine.Send(cmd);return true;}catch{Fail(T("unresponsive"));return false;}
     }
     void HideOffer(){Visible("Invite",false);Set("Offer","");Set("OfferDetail","");}
@@ -332,7 +369,11 @@ internal sealed partial class Desktop {
                 // Looking can resolve a peer while the listener is still binding.
                 // The engine need not repeat its peer event once we are ready.
                 if(id.Length!=0&&!finished){
-                    BindingResponded();peers[id]=Safe(m.Get("name","iPhone"));
+                    BindingResponded();
+                    string phone=Safe(m.Get("name")).Trim();
+                    if(phone.Length==0)phone="iPhone";
+                    if(peers.TryGetValue(id,out var known)&&known==phone)break;
+                    peers[id]=phone;
                     Trace("peers="+peers.Count);UpdatePeers();
                 }
                 break;
@@ -378,7 +419,7 @@ internal sealed partial class Desktop {
     }
     void SendNow(){
         if(sending!=null){Command(new {@do="cancel",id=sending});return;}
-        if(!ready||!radioOn||paused||Busy||finished||!HasContent||!(Devices.SelectedItem is KeyValuePair<string,string> peer))return;
+        if(!CanSend||!(Devices.SelectedItem is KeyValuePair<string,string> peer))return;
         string[] files=selected;string text=Editor.Text;
         string id="s"+Guid.NewGuid().ToString("N").Substring(0,12);
         object cmd;
@@ -396,12 +437,12 @@ internal sealed partial class Desktop {
         }
         sending=id;Refresh();Status(T("requestSent"),T("waitPeer",peer.Value),T("acceptPhone"),true);Trace("outgoing");Hold(true);if(phase==Phase.Active)Command(cmd);
     }
-    void Snapshot(string path){
+    void Snapshot(string path,int width=566,int height=730){
         var body=(FrameworkElement)w.Content;
-        body.Width=542;body.Height=690;
-        body.Measure(new Size(542,690));body.Arrange(new Rect(0,0,542,690));body.UpdateLayout();
-        var bmp=new RenderTargetBitmap(542,690,96,96,PixelFormats.Pbgra32);
-        var bg=new DrawingVisual();using(var dc=bg.RenderOpen())dc.DrawRectangle(w.Background,null,new Rect(0,0,542,690));
+        body.Width=width;body.Height=height;
+        body.Measure(new Size(width,height));body.Arrange(new Rect(0,0,width,height));body.UpdateLayout();
+        var bmp=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
+        var bg=new DrawingVisual();using(var dc=bg.RenderOpen())dc.DrawRectangle(w.Background,null,new Rect(0,0,width,height));
         bmp.Render(bg);bmp.Render(body);
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using(var f=File.Create(path))png.Save(f);
     }
@@ -418,7 +459,7 @@ internal sealed partial class Desktop {
                 check(Language.Current==code && w.Title==L("title") && epoch==before,screen+" "+code);
                 check(Btn("Folder").Content.ToString()==L("folder") && Ui<TextBlock>("Computer").Text==L("computer",name),"header "+code);
                 verify();
-                if(screen=="idle"||screen=="invite"||screen=="ready"){
+                if(screen=="idle"||screen=="invite"||screen=="ready"||screen=="choose"||screen=="selected"||screen=="search"){
                     Snapshot(Path.Combine(path,screen+(i==0?"":"."+code)+".png"));
                 }
             }
@@ -426,10 +467,13 @@ internal sealed partial class Desktop {
         };
         cycle("idle",()=>{
             check(phase==Phase.Idle && Ui<TextBlock>("Heading").Text==L("welcome"),"idle locale");
+            check(Ui<StackPanel>("ReceiverArea").Visibility==Visibility.Visible&&Ui<TextBlock>("ReceiverTitle").Text==L("receiverList"),"missing device area");
+            check(Btn("Rescan").Content.ToString()==L("findPhones")&&Btn("Rescan").IsEnabled&&!Btn("Send").IsEnabled,"search action");
             var prompt=BuildPrompt(null,L("app"),L("enableAsk",L("airdrop")),true);
             check(prompt.Title==L("app") && ((Button)prompt.Tag).IsDefault && ((Button)prompt.Tag).Content.ToString()==L("cancelAction"),"localized confirmation");
             check(Btn("Toggle").Content.ToString()==L("start"),"toggle locale");
         });
+        TestDrop(path,check);
         Editor.Text="Draft {0} · 测试";
         cycle("editor",()=>check(Editor.Text=="Draft {0} · 测试","lost draft"));
         Editor.Clear();
@@ -443,6 +487,31 @@ internal sealed partial class Desktop {
         Event(Wire.Parse(@"{""event"":""ready""}"));check(!ready,"false ready");
         Event(Wire.Parse(@"{""event"":""receiving"",""on"":true}"));
         cycle("ready",()=>check(ready && phase==Phase.Active && Ui<TextBlock>("Heading").Text==L("select",name),"ready"));
+        // Exercise the real picker with simulated engine callbacks. A name is
+        // presentation only. The opaque key must match the explicitly chosen row.
+        Choose(new[]{Assembly.GetExecutingAssembly().Location});
+        Set("Names",Phrase.Join(T("files",1),"  ·  ","Demo.docx"));
+        cycle("search",()=>check(Ui<Border>("DeviceEmpty").Visibility==Visibility.Visible&&
+            Btn("Rescan").IsEnabled&&!Btn("Send").IsEnabled&&Ui<TextBlock>("Heading").Text==L("discovering"),"search with file"));
+        Event(new Map{{"event","peer"},{"id","p0"},{"name","iPhone 15"}});
+        check(Devices.SelectedIndex==-1&&!CanSend,"auto-selected first phone");
+        Event(new Map{{"event","peer"},{"id","p2"},{"name","iPhone 16 Pro"}});
+        cycle("choose",()=>check(Devices.Items.Count==2&&Devices.SelectedIndex==-1&&!CanSend&&
+            Ui<TextBlock>("Found").Text==L("foundCount",2),"must choose a recipient"));
+        Devices.SelectedIndex=1;
+        cycle("selected",()=>check(CanSend&&Btn("Send").IsEnabled&&(string)Devices.SelectedValue=="p2"&&
+            Ui<TextBlock>("Heading").Text==L("sendReady")&&Ui<TextBlock>("SendTip").Text==L("phoneReady","iPhone 16 Pro"),"explicit recipient"));
+        Snapshot(Path.Combine(path,"wide.png"),1440,700);
+        Snapshot(Path.Combine(path,"compact.png"),468,648);
+        Event(new Map{{"event","peer_gone"},{"id","p0"}});
+        check(CanSend&&(string)Devices.SelectedValue=="p2","selection lost when list changed");
+        Event(new Map{{"event","peer"},{"id","p3"},{"name","iPhone 16 Pro"}});
+        Event(new Map{{"event","peer_gone"},{"id","p2"}});
+        check(!CanSend&&!Btn("Send").IsEnabled&&Devices.SelectedIndex==-1&&Devices.Items.Count==1&&
+            Ui<TextBlock>("SendTip").Text==L("phoneMissing"),"silently retargeted to another phone");
+        testCommand=null;SendNow();check(testCommand==null,"sent without a choice");
+        Event(new Map{{"event","peer_gone"},{"id","p3"}});
+        Choose(new string[0]);lookingToSend=recipientLeft=false;
         TestDiscovery(check);
         Diag("INFO connection from [fe80::1]:64000");
         check(firstContact&&!Busy&&ready,"connection");
@@ -461,11 +530,26 @@ internal sealed partial class Desktop {
         Event(Wire.Parse(@"{""event"":""stored"",""id"":""r1"",""names"":[""海边.mov"",""云朵.mov""]}"));
         cycle("complete",()=>check(finished&&!Busy && Ui<TextBlock>("Result").Text==L("saved",2),"done"));
         Returned();check(phase==Phase.Idle&&!owned,"return");
+        Change(Phase.Checking);
+        State(new Map{{"feiTouAX203",true},{"radio","off"},{"mode","off"}});
+        State(new Map{{"feiTouAX203",true},{"radio","on"},{"mode","ondemand"},{"channel",149}});
+        Event(new Map{{"event","receiving"},{"on",true}});
+        Event(new Map{{"event","peer"},{"id","a"},{"name","iPhone"}});
+        Event(new Map{{"event","peer"},{"id","b"},{"name","iPhone"}});
+        Devices.SelectedIndex=1;
+        Choose(new[]{Assembly.GetExecutingAssembly().Location});
+        Btn("Send").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var last=Wire.Parse(new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(testCommand));
+        check(last.Get("do")=="send"&&last.Get("peer")=="b"&&last.List("files").Length==1&&sending!=null&&
+            !Devices.IsEnabled&&!Btn("Rescan").IsEnabled,"wrong recipient in send command");
+        Event(new Map{{"event","send"},{"id",sending},{"state","sent"}});
+        check(finished&&!Busy&&!HasContent,"outbound completion");Returned();
         Change(Phase.Checking);State(Wire.Parse(@"{""feiTouAX203"":false}"));check(!owned&&phase==Phase.Idle,"hardware guard");
         cycle("error",()=>check(Ui<TextBlock>("Hint").Text==L("mismatch"),"localized error"));
         File.WriteAllText(Path.Combine(path,"languages-ok.txt"),"PASS 10 languages, keys and placeholders, OS locale fallback, idle, typed draft, file selection, ready, unanswered offer, 50% progress, completion, failure. "+String.Join(", ",Language.Codes));
-        File.WriteAllText(Path.Combine(path,"ui-ok.txt"),"PASS: idle, guard, on, active discovery with empty draft, link recovery, retry limit, generation guard, receiving, first TCP connection, explicit offer, accepted, progress, saved, off");
+        File.WriteAllText(Path.Combine(path,"ui-ok.txt"),"PASS: idle, guard, on, active discovery with empty draft, visible recipient panel, two choices, no automatic selection, lost peer, explicit send by ID, link recovery, retry limit, generation guard, receiving, first TCP connection, explicit offer, accepted, progress, saved, off");
     }
+#if !COMPANION
     static int Recover(){
         if(!Prompt(null,L("recoverTitle"),L("recoverAsk"),true))return 0;
         var ps=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
@@ -473,22 +557,42 @@ internal sealed partial class Desktop {
             p.WaitForExit();Prompt(null,L("app"),p.ExitCode==0?L("recoverOk"):L("recoverFail"),false);return p.ExitCode;
         }
     }
+#endif
     [STAThread] static int Main(string[] args){
         bool test=args.Length==2&&(args[0]=="--selftest"||args[0]=="--ui-test");
         try{
             Language.Init(test);
+#if COMPANION
+            if((!test||args[0]=="--selftest")&&!Wire.RuntimeAvailable()){
+                if(test)throw new InvalidOperationException(L("needsInstall"));
+                Prompt(null,L("app"),L("needsInstall"),false);return 1;
+            }
+#endif
             if(test){
                 string dir=Path.GetFullPath(args[1]);Directory.CreateDirectory(dir);
                 new Desktop(true).TestStates(dir);if(args[0]=="--selftest")LoopTest.Run(dir);return 0;
             }
+#if !COMPANION
             if(args.Length==1&&args[0]=="--recover")return Recover();
+#else
+            if(args.Length!=0)return 1;
+#endif
             using(var gate=new Mutex(true,AppLock,out bool first))
+#if COMPANION
+            using(var marker=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\FeiTou-83D2-desktop121",out bool newMarker))
+#endif
             using(var show=new EventWaitHandle(false,EventResetMode.AutoReset,ShowEvent)){
-                if(!first){show.Set();return 0;}
+                if(!first){
+                    show.Set();
+#if COMPANION
+                    if(newMarker)Prompt(null,L("app"),L("exitOld"),false);
+#endif
+                    return 0;
+                }
                 var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
                 var desk=new Desktop(false);
                 var listener=ThreadPool.RegisterWaitForSingleObject(show,(o,b)=>desk.w.Dispatcher.BeginInvoke(new Action(desk.Show)),null,-1,false);
-                app.Exit+=(s,e)=>{listener.Unregister(null);desk.CloseTransport();desk.tray?.Dispose();};
+                app.Exit+=(s,e)=>{listener.Unregister(null);desk.CloseTransport();desk.ReleaseStaged();desk.tray?.Dispose();};
                 if(args.Length!=1||args[0]!="--tray")desk.Show();
                 return app.Run();
             }

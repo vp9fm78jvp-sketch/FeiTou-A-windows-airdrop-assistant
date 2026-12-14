@@ -1,4 +1,4 @@
-﻿飛投 1.2 · Lenovo 83D2 / Intel AX203 實驗版
+﻿飛投 1.2.1 · Lenovo 83D2 / Intel AX203 實驗版
 
 使用 iPhone 內建的 AirDrop，無須掃描 QR 碼或安裝 App。Windows 端為第三方軟體，尚未使用實體 iPhone 測試。部分 iOS 版本或傳輸作業可能無法順利完成。
 

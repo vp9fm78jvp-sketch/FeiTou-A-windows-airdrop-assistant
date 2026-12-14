@@ -38,7 +38,7 @@ internal sealed partial class Desktop {
     void OpenEngine(bool refresh){
         if(Busy||finished||phase!=Phase.Active||retiring)return;
         var prior=DetachEngine();
-        reopened=refresh;ready=wantLook=firstContact=tlsError=false;
+        recipientLeft=false;reopened=refresh;ready=wantLook=firstContact=tlsError=false;
         mdnsFailed=paused=searchFailed=slowSearch=linkDropped=false;beacon=null;
         retryAt=0;bindingProof=-10;hiddenPeers=0;linkFail=searchSince=Now;
         peers.Clear();UpdatePeers();
@@ -147,7 +147,7 @@ internal sealed partial class Desktop {
                 OpenEngine(true);return;
             }
         }
-        if(ready&&!slowSearch&&Now-searchSince>15){slowSearch=true;RenderActions();}
+        if(ready&&!slowSearch&&Now-searchSince>15){slowSearch=true;Refresh();}
         if(Btn("Rescan").IsEnabled!=CanRescan)Refresh();
     }
     Phrase ScanHint(){
@@ -211,7 +211,7 @@ internal sealed partial class Desktop {
         Event(new Map{{"event","peer"},{"id","early"},{"name","iPhone"}});
         check(peers.Count==1&&Devices.Visibility!=System.Windows.Visibility.Visible,"premature devices");
         online();
-        check(Devices.SelectedIndex==0&&retryAt==0&&CurrentEngine(preparation),"early peer lost on bind");
+        check(Devices.Items.Count==1&&Devices.SelectedIndex==-1&&retryAt==0&&CurrentEngine(preparation),"early peer lost on bind");
         Event(new Map{{"event","peer_gone"},{"id","early"}});
         Event(new Map{{"event","looking"},{"on",false},{"why","test"}});
         due();
@@ -228,6 +228,8 @@ internal sealed partial class Desktop {
         Event(new Map{{"event","peer"},{"id","p1"},{"name","iPhone"}});
         check(Devices.Visibility==System.Windows.Visibility.Visible&&!Btn("Send").IsEnabled,"empty peer picker");
         Editor.Text="test";
+        check(!Btn("Send").IsEnabled,"need explicit receiver");
+        Devices.SelectedIndex=0;
         check(Btn("Send").IsEnabled,"cannot send draft");
         Editor.Clear();
         check(wantLook&&Devices.SelectedIndex==0&&!Btn("Send").IsEnabled,"cleared draft lost peer");

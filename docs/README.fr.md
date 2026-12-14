@@ -1,6 +1,6 @@
 [简体中文](../README.md) · [English](README.en.md) · [Русский](README.ru.md) · [Español](README.es.md) · [Português](README.pt-PT.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-# FeiTou 1.2 · AirDrop pour Windows
+# FeiTou 1.2.1 · AirDrop pour Windows
 
 Échangez des fichiers, des photos, des vidéos et du texte entre un PC et un iPhone. Sur le téléphone, choisissez **Partager → AirDrop**. Aucun code QR à scanner, aucun site à ouvrir et aucune application à installer sur l’iPhone.
 
@@ -18,6 +18,12 @@
 
 Ouvrez le menu du globe en haut à droite et choisissez l’une des dix langues. Le changement est immédiat. FeiTou mémorise votre choix pour votre compte Windows. Au premier lancement, il utilise la langue d’affichage de Windows ou l’anglais si cette langue est indisponible. Le programme d’installation propose son propre choix de langue. Le nom du PC affiché sur l’iPhone reste identique.
 
+## Utiliser la nouvelle interface si FeiTou est déjà installé
+
+Terminez la session, puis cliquez sur **Quitter FeiTou** en bas à droite de l’ancienne fenêtre. Fermer la fenêtre laisse FeiTou actif dans la zone de notification. Ouvrez `FeiTou-1.2.1-Desktop.exe` pour utiliser la nouvelle interface sans réinstallation.
+
+L’interface utilise le service sans fil, le moteur de transfert et le pilote déjà installés. Les fonctionnalités du service dépendent de sa version. Pour le mettre à jour, désinstallez l’ancienne version dans les paramètres de Windows puis lancez le programme d’installation complet. Seule l’application installée propose le démarrage à l’ouverture de session.
+
 ## De l’iPhone vers le PC
 
 1. Activez le Wi-Fi et le Bluetooth sur les deux appareils. Désactivez le partage de connexion. Dans FeiTou, cliquez sur **Activer AirDrop** et attendez l’état **Prêt à recevoir**.
@@ -26,7 +32,9 @@ Ouvrez le menu du globe en haut à droite et choisissez l’une des dix langues.
 
 ## Du PC vers l’iPhone
 
-Sur l’iPhone, réglez AirDrop sur **Tout le monde pendant 10 minutes** et gardez l’écran allumé. FeiTou ne cherche les appareils à proximité qu’après un clic sur **Activer AirDrop**. Vous pouvez lancer la recherche avant de choisir les fichiers. Déposez les fichiers dans FeiTou ou collez du texte ou un lien. Choisissez l’iPhone et cliquez sur **Envoyer**. Acceptez le transfert sur l’iPhone. Le texte brut est transmis dans un fichier UTF-8.
+1. Sur l’iPhone, réglez AirDrop sur **Tout le monde pendant 10 minutes** et gardez l’écran allumé. Sur le PC, cliquez sur **Activer AirDrop**. Vous pouvez lancer la recherche avant de choisir les fichiers.
+2. La section **Appareils destinataires** reste visible sous **Envoyer à l’iPhone**. **Cliquez sur le nom de votre iPhone**, même si la liste ne comporte qu’un appareil. S’il n’apparaît pas, cliquez sur **Actualiser**.
+3. Déposez les fichiers dans FeiTou ou collez du texte ou un lien. Cliquez sur **Envoyer**, puis acceptez le transfert sur l’iPhone. Le texte brut est transmis dans un fichier UTF-8.
 
 FeiTou ne prend pas en charge l’authentification par compte Apple, le mode « Contacts uniquement » ni les codes AirDrop. Consultez le [guide d’Apple](https://support.apple.com/119857) pour les réglages de l’iPhone.
 

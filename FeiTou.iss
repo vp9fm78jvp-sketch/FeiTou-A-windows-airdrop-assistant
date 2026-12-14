@@ -2,10 +2,10 @@
 [Setup]
 AppId={{5F96E47B-62E1-45AE-9654-34144338DC03}
 AppName={cm:AppTitle}
-AppVersion=1.2
-AppVerName={cm:AppTitle} 1.2 · {cm:Edition}
-VersionInfoVersion=1.2.0.0
-VersionInfoDescription=FeiTou 1.2 Setup for Intel AX203
+AppVersion=1.2.1
+AppVerName={cm:AppTitle} 1.2.1 · {cm:Edition}
+VersionInfoVersion=1.2.1.0
+VersionInfoDescription=FeiTou 1.2.1 Setup for Intel AX203
 VersionInfoProductName=FeiTou
 DefaultDirName={autopf}\FeiTou
 UsePreviousAppDir=no

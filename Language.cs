@@ -183,7 +183,8 @@ internal sealed partial class Desktop {
         Ui<System.Windows.Controls.TextBlock>("OutgoingTitle").Text=Language.L("outgoing");
         Ui<System.Windows.Controls.TextBlock>("Placeholder").Text=Language.L("placeholder");
         Btn("Folder").Content=Language.L("folder");
-        Btn("Rescan").Content=Language.L("rescan");
+        Set("ReceiverTitle",Language.T("receiverList"));
+        System.Windows.Automation.AutomationProperties.SetName(Devices,Language.L("receiverList"));
         Btn("Allow").Content=Language.L("allow");
         Btn("Deny").Content=Language.L("deny");
         Btn("Pick").Content="＋ "+Language.L("pick");
@@ -197,8 +198,21 @@ internal sealed partial class Desktop {
     }
     // Display only. Do not refresh peer discovery, clear the draft or re-open the service.
     void RenderActions(){
-        bool canLook=phase==Phase.Active&&ready&&!finished;
-        Set("Scan",canLook?ScanHint():Language.T("scan"));
+        bool found=CanList&&peers.Count>0;
+        Btn("Rescan").Content=Language.L(phase==Phase.Idle?"findPhones":"rescan");
+        Set("Found",found?Language.T("foundCount",peers.Count):(Phrase)"");
+        Set("Scan",CanList?ScanHint():Language.T(phase==Phase.Idle?"scan":phase==Phase.Ending||finished?"ending":
+            phase==Phase.Checking?"checking":reopened&&phase==Phase.Active?"refreshing":"starting"));
+        Phrase tip=Language.T("phoneSetup");
+        if(sending!=null)tip=Language.T("acceptPhone");
+        else if(finished||phase==Phase.Ending)tip=Language.T("willRestore");
+        else if(CanList&&paused)tip=Language.T("discoverFail");
+        else if(CanList&&recipientLeft)tip=Language.T("phoneMissing");
+        else if(found&&HasRecipient)tip=Language.T("phoneReady",((System.Collections.Generic.KeyValuePair<string,string>)Devices.SelectedItem).Value);
+        else if(found)tip=Language.T("choosePhone");
+        else if(CanList&&HasContent&&slowSearch)tip=Language.T("tapRefresh");
+        else if(CanList&&(HasContent||lookingToSend))tip=Language.T("waitingList");
+        Set("SendTip",tip);
         Btn("Retry").Content=Language.L(compat&&(phase==Phase.Active||phase==Phase.Idle&&retryHint)?"autoRetry":"retry");
         Btn("Send").Content=Language.L(sending==null?"send":"cancel");
         Btn("Toggle").Content=Language.L(phase==Phase.Idle?"start":phase==Phase.Ending?"ending":"stop");

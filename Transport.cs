@@ -14,7 +14,21 @@ using Microsoft.Win32.SafeHandles;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
 internal static class Wire {
+#if COMPANION
+    // Never use a service or engine placed next to the downloaded UI.
+    public static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"FeiTou");
+    public static bool RuntimeAvailable(){
+        if(!Path.IsPathRooted(Root)||!File.Exists(Path.Combine(Root,"nekodrop-service-rs.exe")))return false;
+        try{
+            using(var file=File.OpenRead(Path.Combine(Root,"nekodrop-airdrop.exe")))
+            using(var sha=System.Security.Cryptography.SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(file)).Replace("-","")==
+                    "DD69428B6575981DF677FA165030818A4304A28CAA95F695FD83CC570FB3740F";
+        }catch(IOException){return false;}catch(UnauthorizedAccessException){return false;}
+    }
+#else
     public static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
+#endif
     public static readonly UTF8Encoding Utf8=new UTF8Encoding(false);
     public static string Get(this Map d,string k,string def="") => d!=null && d.TryGetValue(k,out object v) && v!=null ? v.ToString():def;
     public static bool Yes(this Map d,string k)=>d.Get(k)=="True";
